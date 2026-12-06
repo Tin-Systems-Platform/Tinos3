@@ -5,6 +5,8 @@ using System.IO;
 using Tinos3.Api.Graphical.FileDialog;
 using Tinos.Api.Common.Graphics.Widgets;
 using Tinos.Api.Common.Graphics.Windows;
+using Tinos.Api.Common.Interfaces;
+using IWindowKeyInputHandler = Tinos.Api.Common.Interfaces.IWindowKeyInputHandler;
 
 namespace Tinos3.Graphical.Apps.System.Notepad
 {

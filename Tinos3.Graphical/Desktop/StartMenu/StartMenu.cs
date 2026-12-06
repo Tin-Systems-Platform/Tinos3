@@ -7,6 +7,7 @@ using System.Drawing;
 using System.IO;
 using Tinos.Api.Common.Graphics.Widgets;
 using Tinos.Api.Common.Graphics.Windows;
+using Tinos.Api.Common.Interfaces;
 using Tinos3.Api.Utilities;
 using Tinos3.Graphical.Apps.Clock;
 using Tinos3.Graphical.Apps.System.About;

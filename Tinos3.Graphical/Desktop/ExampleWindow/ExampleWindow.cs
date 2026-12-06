@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Text;
 using Tinos.Api.Common.Graphics.Widgets;
 using Tinos.Api.Common.Graphics.Windows;
+using Tinos.Api.Common.Interfaces;
 using Tinos3.Graphical.Apps.Clock;
 
 namespace Tinos3.Graphical.Desktop.ExampleWindow

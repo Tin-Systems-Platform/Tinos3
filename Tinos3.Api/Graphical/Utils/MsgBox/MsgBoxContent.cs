@@ -3,6 +3,7 @@ using System;
 using System.Drawing;
 using Tinos.Api.Common.Graphics.Widgets;
 using Tinos.Api.Common.Graphics.Windows;
+using Tinos.Api.Common.Interfaces;
 
 namespace Tinos3.Api.Graphical.Utils.MsgBox
 {

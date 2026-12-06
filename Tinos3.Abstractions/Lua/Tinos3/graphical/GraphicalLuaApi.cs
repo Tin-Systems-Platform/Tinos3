@@ -4,6 +4,7 @@ using Tinos3.Api.Graphical.FileDialog;
 using Tinos3.Api.Graphical.Utils.MsgBox;
 using Tinos.Api.Common.Graphics.Windows;
 using Tinos3.Graphical.Desktop;
+using WindowManager = Tinos3.Graphical.Desktop.WindowManager;
 
 namespace Tinos3.Abstractions.Lua.Tinos3.graphical;
 

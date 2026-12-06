@@ -3,6 +3,7 @@ using Cosmos.Executable.Lua;
 using Tinos3.Api.Internal;
 using Tinos3.Graphical.Desktop;
 using Tinos.Api.Common.Graphics.Windows;
+using WindowManager = Tinos3.Graphical.Desktop.WindowManager;
 
 namespace Tinos3.Abstractions.Lua.Tinos3.graphical
 {

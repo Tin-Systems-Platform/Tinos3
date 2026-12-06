@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Text;
 using Tinos.Api.Common.Graphics.Widgets;
 using Tinos.Api.Common.Graphics.Windows;
+using Tinos.Api.Common.Interfaces;
 using System.IO;
 using Tinos3.Api.Utilities;
 using Tinos3.Api.Graphical.Utils.MsgBox;

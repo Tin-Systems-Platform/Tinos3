@@ -1,6 +1,8 @@
 using Cosmos.Kernel.System.Graphics;
 using System.Drawing;
 using Tinos.Api.Common.Graphics.Windows;
+using Tinos.Api.Common.Interfaces;
+using IWindowKeyInputHandler = Tinos.Api.Common.Interfaces.IWindowKeyInputHandler;
 using Tinos.Api.Common.Graphics.Widgets;
 
 namespace Tinos3.Abstractions.Lua.Tinos3.graphical;
