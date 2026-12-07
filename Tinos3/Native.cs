@@ -7,10 +7,10 @@ namespace Tinos3
 {
     public static partial class Native
     {
-        [LibraryImport("test")]
+        [LibraryImport("*", EntryPoint = "test")]
         public static partial void test();
 
-        [LibraryImport("get_status_text", EntryPoint = "get_status_text")]
+        [LibraryImport("*", EntryPoint = "get_status_text")]
         public static partial int GetStatusText(Span<byte> buffer);
     }
 }
