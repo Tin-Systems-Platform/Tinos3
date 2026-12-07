@@ -6,9 +6,6 @@ namespace Tinos3.Abstractions.Applications.Nano
 {
     public class NanoMain
     {
-        private const int ConsoleWidth = 80;
-        private const int ConsoleHeight = 25;
-
         public void Run(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
@@ -23,13 +20,12 @@ namespace Tinos3.Abstractions.Applications.Nano
             string savedText = buffer.GetText();
 
             int cursorX = 0;
-            int cursorY = 0;
-
+            int            cursorY = 0;
+            NanoRenderer.Reset();
 
             while (true)
-            {
-                Console.Clear();
 
+            {
                 NanoRenderer.Draw(
                     path,
                     buffer,
@@ -63,8 +59,8 @@ namespace Tinos3.Abstractions.Applications.Nano
                 if (keyInfo.Key == ConsoleKey.C &&
                     keyInfo.Modifiers.HasFlag(ConsoleModifiers.Control))
                 {
-                    Console.SetCursorPosition(0, ConsoleHeight - 2);
-                    Console.Write($"Lines: {buffer.LineCount}. Press a key...");
+                    NanoRenderer.ShowMessage(
+                        $"Lines: {buffer.LineCount}. Press a key...");
                     Console.ReadKey(intercept: true);
                     continue;
                 }

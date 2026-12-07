@@ -12,8 +12,27 @@ namespace Tinos3.Abstractions.Applications.Nano
         private const int EditorStartRow = 1;
         private const int StatusRow = ConsoleHeight - 2;
         private const int ShortcutsRow = ConsoleHeight - 1;
-
+        private const int EditorHeight = StatusRow - EditorStartRow;
         private const int LineNumberWidth = 5;
+
+        private static string? previousHeader;
+        private static readonly string?[] previousBufferRows = new string?[EditorHeight];
+        private static string? previousStatus;
+        private static string? previousShortcuts;
+
+        public static void Reset()
+        {
+            previousHeader = null;
+            Array.Clear(previousBufferRows, 0, previousBufferRows.Length);
+            previousStatus = null;
+            previousShortcuts = null;
+        }
+
+        public static void ShowMessage(string message)
+        {
+            string rendered = FitToWidth(message, ConsoleWidth);
+            DrawRowIfChanged(rendered, ref previousStatus, StatusRow);
+        }
 
         public static void Draw(
             string path,
@@ -22,15 +41,15 @@ namespace Tinos3.Abstractions.Applications.Nano
             int cursorX,
             int cursorY)
         {
-            bool modified = buffer.GetText() != savedText;
+            if (previousHeader == null)
+                Console.Clear();
 
-            // NanoMain should clear the console once before calling Draw.
+            bool modified = buffer.GetText() != savedText;
             DrawHeader(path, modified);
             DrawBuffer(buffer);
             DrawStatus(cursorX, cursorY);
             DrawShortcuts();
 
-            // Restore the cursor to its document position.
             int screenX = Math.Clamp(
                 LineNumberWidth + cursorX,
                 0,
@@ -46,61 +65,74 @@ namespace Tinos3.Abstractions.Applications.Nano
 
         private static void DrawHeader(string path, bool modified)
         {
-            Console.SetCursorPosition(0, HeaderRow);
-
             string title = $" Tinos3 Nano - {path}";
             if (modified)
                 title += " [MODIFIED]";
 
-            WriteClipped(title, ConsoleWidth);
+            string rendered = FitToWidth(title, ConsoleWidth);
+            DrawRowIfChanged(rendered, ref previousHeader, HeaderRow);
         }
 
         private static void DrawBuffer(NanoBuffer buffer)
         {
-            int editorHeight = StatusRow - EditorStartRow;
             int availableTextWidth = ConsoleWidth - LineNumberWidth;
 
-            for (int row = 0; row < editorHeight; row++)
+            for (int row = 0; row < EditorHeight; row++)
             {
-                Console.SetCursorPosition(0, EditorStartRow + row);
+                string content = row < buffer.LineCount
+                    ? $"{row + 1,4} {FitToWidth(buffer.GetLine(row), availableTextWidth)}"
+                    : string.Empty;
+                string rendered = FitToWidth(content, ConsoleWidth);
 
-                if (row < buffer.LineCount)
+                if (rendered != previousBufferRows[row])
                 {
-                    string line = buffer.GetLine(row);
-                    string lineNumber = $"{row + 1,4} ";
-
-                    Console.Write(lineNumber);
-                    WriteClipped(line, availableTextWidth);
+                    DrawRow(rendered, previousBufferRows[row], EditorStartRow + row);
+                    previousBufferRows[row] = rendered;
                 }
             }
         }
 
         private static void DrawStatus(int cursorX, int cursorY)
         {
-            Console.SetCursorPosition(0, StatusRow);
-
             string status = $" Ln {cursorY + 1}, Col {cursorX + 1}";
-            WriteClipped(status, ConsoleWidth);
+            string rendered = FitToWidth(status, ConsoleWidth);
+            DrawRowIfChanged(rendered, ref previousStatus, StatusRow);
         }
 
         private static void DrawShortcuts()
         {
-            Console.SetCursorPosition(0, ShortcutsRow);
-
-            WriteClipped(
+            string shortcuts = FitToWidth(
                 " ^S Save   ^Q Quit   ^C Line count",
                 ConsoleWidth);
+            DrawRowIfChanged(shortcuts, ref previousShortcuts, ShortcutsRow);
         }
 
-        private static void WriteClipped(string text, int maxWidth)
+        private static void DrawRowIfChanged(string rendered, ref string? previous, int row)
         {
-            if (maxWidth <= 0)
+            if (rendered == previous)
                 return;
 
-            Console.Write(
-                text.Length > maxWidth
-                    ? text.Substring(0, maxWidth)
-                    : text);
+            DrawRow(rendered, previous, row);
+            previous = rendered;
+        }
+
+        private static void DrawRow(string rendered, string? previous, int row)
+        {
+            int trailingSpaces = (previous?.Length ?? 0) - rendered.Length;
+            if (rendered.Length == 0 && trailingSpaces <= 0)
+                return;
+
+            Console.SetCursorPosition(0, row);
+            Console.Write(rendered);
+            if (trailingSpaces > 0)
+                Console.Write(new string(' ', trailingSpaces));
+        }
+
+        private static string FitToWidth(string text, int maxWidth)
+        {
+            return text.Length > maxWidth
+                ? text.Substring(0, maxWidth)
+                : text;
         }
     }
 }
