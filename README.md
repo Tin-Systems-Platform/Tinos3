@@ -13,7 +13,7 @@ Here's a list of requirements for compiling.
 
 ### Build
 #### Windows
-If you're in Windows, You can use the `build.cmd` after installing the tools.
+If you're in Windows, you can use the `build.cmd` after installing the tools.
 
 ```Bash
 build.cmd
@@ -35,7 +35,7 @@ Realistically you can use any code editor, but these are what WE recommend.
 We use and recommend using Microsoft Visual Studio 2026
 
 ### Linux or MacOS
-Because Visual Studio doesn't support Linux and Microsoft killed the Visual Studio for mac, we recommend to use vscode.
+Because Visual Studio doesn't support Linux and Microsoft killed the Visual Studio for mac, we recommend to use VSCode.
 
 ## History of Tinos
 Tinos started as a OS meant for me to experiment around. Don't ask how it ended. 
