@@ -13,7 +13,7 @@ using Tinos3.Graphical.Desktop;
 
 namespace Tinos3
 {
-    public class SystemInitializer
+    public partial class SystemInitializer
     {
         public LuaInterpreter lua;
         public Shell.Shell shell = new Shell.Shell();

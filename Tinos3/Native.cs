@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Tinos3
 {
-    public static partial class Native
+    public partial class Native
     {
         [LibraryImport("test")]
         public static partial void test();
