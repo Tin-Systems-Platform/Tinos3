@@ -42,7 +42,7 @@ Tinos started as a OS meant for me to experiment around. Don't ask how it ended.
 
 Later around 2023, Tinos version 2 was created and development continued on it up until 2025, when the projects discontinuation was announced due to wait for CosmosOS gen3.
 
-Now about half way through 2026, Tinos3 is now in official development onwards to 0.1. We'll see what the future holds for Tinos. We're exicited as for what we're working on.
+Now about half way through 2026, Tinos3 is now in official development onwards to 0.1. We'll see what the future holds for Tinos. We're excited as for what we're working on.
 
 We hope that you enjoy using Tinos3
 
