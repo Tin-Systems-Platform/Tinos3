@@ -58,4 +58,4 @@ Or if you don't have a GitHub account, you can email Gitlab's service desk at
 `incoming+tin-systems-platform-tinos-team-tinos3-88538707-issue-@incoming.gitlab.com`
 
 ## Default font
-The default font that is being actively used is the true type font called Verdana. Most of the GUI uses it.
+The default font used throughout the GUI is Verdana, a TrueType font.
