@@ -91,6 +91,7 @@ while true do
             Ping(arguments)
         end
 
+
     elseif command == "curl" then
         if arguments == "" then
             print("Usage: curl <url>")
@@ -123,6 +124,10 @@ while true do
                 end
             end
         end
+
+    elseif command == "telnet" then
+        port = tonumber(arguments) or 23
+        TelnetServer(port)
 
     elseif command == "cat" then
         if arguments == "" then

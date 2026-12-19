@@ -14,6 +14,7 @@
 	  <PackageReference Include="Cosmos.kernel.System" Version="3.0.104" />
 	  <PackageReference Include="Cosmos.Executable.Lua" Version="4.0.1" />
 	  <PackageReference Include="Tinos.Api.Networking" Version="1.0.0-beta.1" />
+	  <PackageReference Include="Cosmos.Network.Telnet" Version="1.0.0" />
   </ItemGroup>
 
 	<ItemGroup>
