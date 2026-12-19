@@ -16,7 +16,7 @@ namespace Tinos3.Abstractions.Commands.Networking
             Console.WriteLine("[TELNET]: Starting Telnet server...");
             TelnetServer server = new(session =>
             {
-                var lshScript = ScriptResources.Get("Tinos3.Scripts.shell.shellMain.lua");
+                var lshScript = ScriptResources.Get("Tinos3.Scripts.shell.shellTelnet.lua");
                 var lshScriptString = System.Text.Encoding.UTF8.GetString(lshScript);
                 Cosmos.Executable.Lua.LuaInterpreter lua = new Cosmos.Executable.Lua.LuaInterpreter();
                 Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(lua);
