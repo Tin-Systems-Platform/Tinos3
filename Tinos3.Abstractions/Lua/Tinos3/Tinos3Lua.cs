@@ -33,6 +33,9 @@ namespace Tinos3.Abstractions.Lua.Tinos3
 
             RegisterGraphicalApi.RegisterGraphicalApiToLuaInterpeter(luaState);
 
+            RegisterNetworkingApi registerNetworkingApi = new RegisterNetworkingApi(luaState);
+            registerNetworkingApi.Register();
+
             Console.WriteLine("[LUA]: System API functions registered.");
         }
     }

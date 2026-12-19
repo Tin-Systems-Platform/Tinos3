@@ -71,6 +71,7 @@ while true do
         print("  nano <file>               - Edit a file with Nano (Clone)")
         print("  startx               - Start the desktop")
         print("  halt                 - Halt the system")
+        print("  ping <hostname>      - Ping a host")
         print("  Other input          - Execute Lua code")
 
     elseif command == "ver" then
@@ -84,6 +85,13 @@ while true do
     elseif command == "ls" or command == "dir" then
         local path = arguments ~= "" and arguments or "/mnt"
         ListFiles(path, command == "ls")
+
+    elseif command == "ping" then
+        if arguments == "" then
+            print("Usage: ping <hostname>")
+        else
+            Ping(arguments)
+        end
 
     elseif command == "cat" then
         if arguments == "" then
