@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using Cosmos.Kernel.System.Network;
 using Cosmos.Kernel.System.Timers;
+using Tinos.Api.Networking.Core;
 
 namespace Tinos3.Abstractions.Networking
 {
@@ -43,6 +44,16 @@ namespace Tinos3.Abstractions.Networking
                 Console.WriteLine("[NET]: DHCP timed out");
                 return;
             }
+
+            Console.WriteLine("[NET]: Starting DNS resolving system");
+
+            DnsResolver.InitializeResolver(false, true);
+
+            Console.WriteLine("[NET]: Testing DNS resolving system");
+            string? resolvedIp = DnsResolver.Resolve("www.google.com", false, true).ToString();
+
+            Console.WriteLine("[NET]: Resolved IP: " + resolvedIp);
+
             Console.WriteLine("[NET]: Network setup was done succesfully");
         }
 
