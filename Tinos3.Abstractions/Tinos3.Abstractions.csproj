@@ -21,6 +21,7 @@
 		<ProjectReference Include="..\Tinos3.FS\Tinos3.FS.csproj" />
     <ProjectReference Include="..\Tinos3.Api\Tinos3.Api.csproj" />
     <ProjectReference Include="..\Tinos3.Graphical\Tinos3.Graphical.csproj" />
+		<ProjectReference Include="..\Tinos3.Scripts\Tinos3.Scripts.csproj" />
 	</ItemGroup>
 
 </Project>
