@@ -19,7 +19,7 @@ namespace Tinos3.Abstractions.Commands.Networking
                 var lshScript = ScriptResources.Get("Tinos3.Scripts.shell.shellTelnet.lua");
                 var lshScriptString = System.Text.Encoding.UTF8.GetString(lshScript);
                 Cosmos.Executable.Lua.LuaInterpreter lua = new Cosmos.Executable.Lua.LuaInterpreter();
-                Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(lua);
+                Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(lua, true);
 
                 lua.DoString(lshScriptString);
             }, port)

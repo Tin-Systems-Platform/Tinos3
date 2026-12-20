@@ -43,7 +43,6 @@ while true do
         print("Available commands:")
         print("  help                 - Show help")
         print("  ver                  - Show versions")
-        print("  clear                - Clear screen")
         print("  ls [path]            - List files")
         print("  dir [path]           - List files")
         print("  cat <file>           - Display a file")
@@ -94,8 +93,6 @@ while true do
             print("Usage: cp <source> <destination>")
         end
 
-    elseif command == "clear" then
-        Clear()
 
         elseif command == "mkdir" then
         if arguments == "" then
