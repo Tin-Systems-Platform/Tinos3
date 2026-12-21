@@ -72,6 +72,7 @@ while true do
         print("  startx               - Start the desktop")
         print("  halt                 - Halt the system")
         print("  ping <hostname>      - Ping a host")
+        print("  serve                - Start the web server. either serve static files or just a test server.")
         print("  Other input          - Execute Lua code")
 
     elseif command == "ver" then
@@ -195,6 +196,15 @@ while true do
     elseif command == "halt" then
         Halt()
         break
+
+    elseif command == "serve" then
+        local path, port = arguments:match("^(%S+)%s+(%d+)$")
+
+        if path and port then
+            StartServer(path, tonumber(port))
+        else
+            print("Usage: serve <path> <port>")
+    end
 
     elseif command == "rend" then
         local path, newName =

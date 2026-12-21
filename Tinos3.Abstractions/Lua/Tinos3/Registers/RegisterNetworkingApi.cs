@@ -23,6 +23,8 @@ namespace Tinos3.Abstractions.Lua.Tinos3.Registers
         public void Register()
         {
             RegisterLuaFunc.Register(lua, Ping.PingLua, "Ping");
+
+            RegisterLuaFunc.Register(lua, Server.StartServerLua, "StartServer");
         }
     }
 }

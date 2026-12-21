@@ -1,82 +1,149 @@
 ﻿using Cosmos.Network.Http;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using Tinos.Api.Networking.Core.Http;
 using Tinos.Api.Networking.Http.Server;
 using Tinos.Api.Networking.Interfaces;
 using Tinos3.Abstractions.Networking.Http.Server.Utilities;
-using TinOSHttpServer = Tinos.Api.Networking.Http.Server;
 
 namespace Tinos3.Abstractions.Networking.Http.Server.Core
 {
     public class HttpServer : IHttpServer
     {
-
-        public string Path { get; set; }
+        public string Path { get; set; } = string.Empty;
 
         public int Port { get; set; }
+
         public Action<HttpRequest, HttpResponse>? RequestHandler { get; set; }
 
-        private static int _port;
+        private HttpListener? _listener;
 
-        private TinOSHttpServer.HttpServer _httpServer = new TinOSHttpServer.HttpServer(_port);
+        private readonly StaticFileHost _staticFileHost = new();
 
-        ExtendedHttpResponse _extendedResponse = new ExtendedHttpResponse();
-        HttpRequest _request = new HttpRequest();
+        private readonly HttpServer _httpServer = new();
 
-        public Action<HttpRequest, ExtendedHttpResponse>? ExtendedRequestHandler { get; set; }
+        public bool IsRunning { get; private set; }
 
-        private HttpListener _listener;
         public void Start()
         {
-            if (RequestHandler == null)
+            if (IsRunning)
+                throw new InvalidOperationException(
+                    "HTTP server is already running.");
+
+            if (Port < 1 || Port > 65535)
+                throw new ArgumentOutOfRangeException(nameof(Port));
+
+            Console.WriteLine(
+                $"[HTTP]: Starting server on port {Port}...");
+
+            if (!string.IsNullOrEmpty(Path))
             {
-                throw new InvalidOperationException("RequestHandler must be set before starting the server.");
+                if (!Directory.Exists(Path))
+                    throw new DirectoryNotFoundException(
+                        $"Static directory not found: {Path}");
+
+                Console.WriteLine(
+                    $"[HTTP]: Serving static files from {Path}");
             }
 
-            if (string.IsNullOrEmpty(Path))
+            var listener = new HttpListener("http");
+
+            _listener = listener;
+            _listener.Start();
+
+            IsRunning = true;
+
+            while (_listener.IsListening)
             {
-                Console.WriteLine("[HTTP]: Path is not set, not serving static files.");
+                HttpListenerContext context;
 
-                _httpServer.RequestHandler = (request, response) =>
+                try
                 {
-                    RequestHandler.Invoke(request, response);
-                };
-
-                var listener = new HttpListener("http")
+                    context = _listener.GetContext();
+                }
+                catch (Exception exception)
                 {
-                };
-
-                _listener = listener;
-                _listener.Start();
-
-                while (_listener.IsListening)
-                {
-                    HttpListenerContext context = _listener.GetContext();
-
-                    if (context == null)
+                    if (!IsRunning)
                         break;
 
-                    HandleRequest(context);
-                }
-            }
-            else
-            {
-                Console.WriteLine($"[HTTP]: Serving static files from path: {Path}");
-                
-                StaticFileHost _staticFileHost = new StaticFileHost();
+                    Console.WriteLine(
+                        $"[HTTP]: Listener error: {exception.Message}");
 
-                _staticFileHost.ServeStaticFile(Path, _request, _extendedResponse);
+                    continue;
+                }
+
+                if (context == null)
+                    break;
+
+                HandleRequest(context);
             }
         }
 
         public void Stop()
-        { 
+        {
+            if (!IsRunning)
+                return;
+
             Console.WriteLine("[HTTP]: Stopping HTTP server...");
 
-            // Stop the underlying HTTP server
+            IsRunning = false;
+
             _httpServer.Stop();
+            _listener.Stop();
+            _listener.Close();
+        }
+
+        private void HandleRequest(HttpListenerContext context)
+        {
+            HttpRequest request = ConvertRequest(context.Request);
+
+            ExtendedHttpResponse response = new ExtendedHttpResponse();
+
+            try
+            {
+                // Dynamic request handling takes priority.
+                if (RequestHandler != null)
+                {
+                    RequestHandler.Invoke(request, response);
+                }
+                // Otherwise, attempt static file serving.
+                else if (!string.IsNullOrEmpty(Path))
+                {
+                    string requestedPath = request.Url ?? "/";
+
+                    if (requestedPath == "/")
+                        requestedPath = "/index.html";
+
+                    string filePath = System.IO.Path.Combine(
+                        Path,
+                        requestedPath.TrimStart('/').Replace(
+                            '/',
+                            System.IO.Path.DirectorySeparatorChar));
+
+                    _staticFileHost.ServeStaticFile(
+                        filePath,
+                        request,
+                        response);
+                }
+                else
+                {
+                    response.StatusCode = 404;
+                    response.Body = "No request handler configured.";
+                }
+            }
+            catch (Exception exception)
+            {
+                Console.WriteLine(
+                    $"[HTTP]: Request error: {exception.Message}");
+
+                response.StatusCode = 500;
+                response.Body = "Internal server error.";
+                response.BodyBytes = null;
+            }
+
+            WriteResponse(context.Response, response);
         }
 
         private HttpRequest ConvertRequest(HttpListenerRequest source)
@@ -96,13 +163,16 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
                     request.Headers[key] = source.Headers[key];
             }
 
-
-            request.Body = source.InputStream != null ? new StreamReader(source.InputStream).ReadToEnd() : string.Empty;
+            request.Body = source.InputStream != null
+                ? new StreamReader(source.InputStream).ReadToEnd()
+                : string.Empty;
 
             return request;
         }
 
-        private void WriteResponse(HttpListenerResponse source, HttpResponse response)
+        private void WriteResponse(
+            HttpListenerResponse source,
+            ExtendedHttpResponse response)
         {
             source.StatusCode = response.StatusCode;
 
@@ -111,33 +181,15 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
                 source.Headers.Add(header.Key, header.Value);
             }
 
-            if (!string.IsNullOrEmpty(response.Body))
-            {
-                byte[] buffer = System.Text.Encoding.UTF8.GetBytes(response.Body);
-                source.ContentLength64 = buffer.Length;
-                using (var output = source.OutputStream)
-                {
-                    output.Write(buffer, 0, buffer.Length);
-                }
-            }
-        }
+            byte[] buffer = response.BodyBytes ??
+                Encoding.UTF8.GetBytes(response.Body ?? "");
 
-        private void HandleRequest(HttpListenerContext context)
-        {
-            HttpRequest request = ConvertRequest(context.Request);
-            HttpResponse response = new HttpResponse();
+            source.ContentLength64 = buffer.Length;
 
-            if (RequestHandler == null)
+            using (var output = source.OutputStream)
             {
-                response.StatusCode = 503;
-                response.Body = "No request handler registered.";
+                output.Write(buffer, 0, buffer.Length);
             }
-            else
-            {
-                RequestHandler.Invoke(request, response);
-            }
-
-            WriteResponse(context.Response, response);
         }
     }
 }
