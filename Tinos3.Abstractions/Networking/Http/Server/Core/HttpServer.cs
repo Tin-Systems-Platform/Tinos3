@@ -22,8 +22,6 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
 
         private readonly StaticFileHost _staticFileHost = new();
 
-        private readonly HttpServer _httpServer = new();
-
         public bool IsRunning { get; private set; }
 
         public void Start()
@@ -90,7 +88,6 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
 
             IsRunning = false;
 
-            _httpServer.Stop();
             _listener.Stop();
             _listener.Close();
         }
