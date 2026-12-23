@@ -167,8 +167,15 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
             Stream? input = source.InputStream;
             if (input != null)
             {
-                using (var reader = new StreamReader(input))
+                using (var reader = new StreamReader(
+                    input,
+                    Encoding.UTF8,
+                    true,
+                    1024,
+                    true))
+                {
                     request.Body = reader.ReadToEnd();
+                }
             }
 
             return request;
@@ -182,6 +189,14 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
 
             foreach (var header in response.Headers)
             {
+                if (string.Equals(
+                    header.Key,
+                    "Content-Length",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 source.Headers.Add(header.Key, header.Value);
             }
 

@@ -26,7 +26,7 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Utilities
                 string contentType = GetContentType(filePath);
 
                 // Set response headers
-                SetResponseHeaders(response, contentType, fileBytes.Length);
+                SetResponseHeaders(response, contentType);
 
                 // Set the response body
                 response.Body = null;
@@ -78,10 +78,9 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Utilities
             return File.ReadAllBytes(filePath);
         }
 
-        private void SetResponseHeaders(HttpResponse response, string contentType, long contentLength)
+        private void SetResponseHeaders(HttpResponse response, string contentType)
         {
             response.Headers["Content-Type"] = contentType;
-            response.Headers["Content-Length"] = contentLength.ToString();
         }
     }
 }
