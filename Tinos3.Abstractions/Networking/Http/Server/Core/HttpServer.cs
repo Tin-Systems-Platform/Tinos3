@@ -1,8 +1,8 @@
 ﻿using Cosmos.Network.Http;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 using Tinos.Api.Networking.Core.Http;
 using Tinos.Api.Networking.Http.Server;
 using Tinos.Api.Networking.Interfaces;
@@ -46,20 +46,26 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
                     $"[HTTP]: Serving static files from {Path}");
             }
 
-            var listener = new HttpListener("http");
+            var listener = new HttpListener("http", Port, null);
 
             _listener = listener;
             _listener.Start();
 
             IsRunning = true;
+            new Thread(() => Listen(listener)).Start();
+        }
 
-            while (_listener.IsListening)
+        private void Listen(HttpListener listener)
+        {
+            while (listener.IsListening)
             {
-                HttpListenerContext context;
-
                 try
                 {
-                    context = _listener.GetContext();
+                    HttpListenerContext? context = listener.GetContext();
+                    if (context == null)
+                        break;
+
+                    HandleRequest(context);
                 }
                 catch (Exception exception)
                 {
@@ -68,15 +74,10 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
 
                     Console.WriteLine(
                         $"[HTTP]: Listener error: {exception.Message}");
-
-                    continue;
                 }
-
-                if (context == null)
-                    break;
-
-                HandleRequest(context);
             }
+
+            IsRunning = false;
         }
 
         public void Stop()
@@ -88,18 +89,21 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
 
             IsRunning = false;
 
-            _listener.Stop();
-            _listener.Close();
+            HttpListener? listener = _listener;
+            _listener = null;
+
+            listener?.Stop();
+            listener?.Close();
         }
 
         private void HandleRequest(HttpListenerContext context)
         {
-            HttpRequest request = ConvertRequest(context.Request);
-
             ExtendedHttpResponse response = new ExtendedHttpResponse();
 
             try
             {
+                HttpRequest request = ConvertRequest(context.Request);
+
                 // Dynamic request handling takes priority.
                 if (RequestHandler != null)
                 {
@@ -154,15 +158,18 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
                     StringComparer.OrdinalIgnoreCase)
             };
 
-            foreach (string key in source.Headers.AllKeys)
+            foreach (string? key in source.Headers.AllKeys)
             {
                 if (key != null)
-                    request.Headers[key] = source.Headers[key];
+                    request.Headers[key] = source.Headers[key] ?? string.Empty;
             }
 
-            request.Body = source.InputStream != null
-                ? new StreamReader(source.InputStream).ReadToEnd()
-                : string.Empty;
+            Stream? input = source.InputStream;
+            if (input != null)
+            {
+                using (var reader = new StreamReader(input))
+                    request.Body = reader.ReadToEnd();
+            }
 
             return request;
         }
@@ -183,9 +190,14 @@ namespace Tinos3.Abstractions.Networking.Http.Server.Core
 
             source.ContentLength64 = buffer.Length;
 
-            using (var output = source.OutputStream)
+            try
             {
+                Stream output = source.OutputStream;
                 output.Write(buffer, 0, buffer.Length);
+            }
+            finally
+            {
+                source.Close();
             }
         }
     }
