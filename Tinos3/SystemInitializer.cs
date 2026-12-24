@@ -25,10 +25,9 @@ namespace Tinos3
             Console.WriteLine("[KERNEL]: Initializing system...");
             globalVars.isDesktopRunning = false;
             RegisterFSActions.InitFS();
-            Tinos3Network.Initialize();
             lua = new LuaInterpreter();
 
-            Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(lua);
+            Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(lua, false);
 
             Console.WriteLine("[LUA]: Testing registered function...");
             lua.DoString("assert(type(GetTinosVersion) == 'function')");
@@ -41,7 +40,10 @@ namespace Tinos3
             PanicHandler.Initialize();
             Console.WriteLine("[KERNEL]: System panic handler initialized successfully!");
 
-            TVersion.SetTinosVersion("Tinos3 0.2.0 the Rewritten Tinos3 beta 2");
+            TVersion.SetTinosVersion("Tinos3 0.2.0 the Rewritten Tinos3 beta 4");
+
+
+            Tinos3Network.Initialize();
             Native.test();
 
             Span<byte> buffer = stackalloc byte[64];

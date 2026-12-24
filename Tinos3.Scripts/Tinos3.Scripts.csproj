@@ -8,9 +8,7 @@
 
 	<ItemGroup>
 		<EmbeddedResource Include="shell\shellMain.lua" LogicalName="Tinos3.Scripts.shell.shellMain.lua" />
+		<EmbeddedResource Include="shell\shellTelnet.lua" LogicalName="Tinos3.Scripts.shell.shellTelnet.lua" />
 	</ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Tinos3.Abstractions\Tinos3.Abstractions.csproj" />
-  </ItemGroup>
 
 </Project>
