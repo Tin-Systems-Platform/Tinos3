@@ -42,7 +42,7 @@ namespace Tinos3.Abstractions.Lua.Tinos3
 
 
             RegisterLuaFunc.Register(luaState, HttpGet.Get, "HTTPGet");
-            RegisterLuaFunc.Register(luaState, HttpGet.Save, "HTTPSave");
+            RegisterLuaFunc.Register(luaState, HttpGet.Download, "HTTPDownload");
 
             Console.WriteLine("[LUA]: System API functions registered.");
 
