@@ -24,12 +24,22 @@ namespace Tinos3.Api.Utilities
                 : args.ExceptionObject?.ToString()
                     ?? "Unknown exception";
 
-            ShowPanic(message);
+            ShowPanic(message, "UNKNOWN_ERROR");
         }
 
         public static void Panic(string message)
         {
-            ShowPanic(message);
+            ShowPanic(message, "UNKNOWN_ERROR");
+        }
+
+        public static void Panic(Exception ex)
+        {
+            ShowPanic(ex.ToString(), "DOTNET_EXCEPTION");
+        }
+
+        public static void Panic(string message, string errorCode)
+        {
+            ShowPanic(message, errorCode);
         }
 
         public static void TestPanic(string message)
@@ -38,7 +48,7 @@ namespace Tinos3.Api.Utilities
                 $"[TEST PANIC] Intentional test exception: {message}");
         }
 
-        private static void ShowPanic(string message)
+        private static void ShowPanic(string message, string errorCode)
         {
             // Prevent recursive panic rendering.
             if (_handlingException)
@@ -60,11 +70,12 @@ namespace Tinos3.Api.Utilities
                 Console.WriteLine();
                 Console.WriteLine("Error details:");
                 Console.WriteLine(message);
+                Console.WriteLine("Error code: " + errorCode);
                 Console.WriteLine();
                 Console.WriteLine("The system has halted.");
-                WriteLogFile(message);
+                WriteLogFile(message, errorCode);
 
-                bool logSaved = WriteLogFile(message);
+                bool logSaved = WriteLogFile(message, errorCode);
 
                 Console.WriteLine();
 
@@ -82,7 +93,8 @@ namespace Tinos3.Api.Utilities
         }
 
 
-        private static bool WriteLogFile(string exceptionMessage)
+
+        private static bool WriteLogFile(string exceptionMessage, string errorCode)
         {
             try
             {
@@ -99,7 +111,8 @@ namespace Tinos3.Api.Utilities
                     "Crash time: " +
                     crashTime.ToString("yyyy-MM-dd HH:mm:ss") + "\n\n" +
                     "Error details:\n" +
-                    exceptionMessage + "\n";
+                    exceptionMessage + "\n" +
+                    "Error code: " + errorCode + "\n";
 
                 System.IO.Directory.CreateDirectory("/mnt/crashes");
                 System.IO.File.WriteAllText(logFilePath, logMainContent);

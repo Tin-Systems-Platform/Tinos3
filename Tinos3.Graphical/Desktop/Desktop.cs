@@ -9,6 +9,7 @@ using System.Text;
 using Tinos3.Api.Graphical;
 using Tinos.Api.Common.Graphics.Windows;
 using Tinos3.Api.Internal;
+using Tinos3.Graphical.Desktop.Sounds;
 
 namespace Tinos3.Graphical.Desktop
 {
@@ -26,9 +27,6 @@ namespace Tinos3.Graphical.Desktop
 
         public void initDesktop(bool showExampleWindows = true)
         {
-
-            globalVars.isDesktopRunning = true;
-
             _mainCanvas = Canvas.GetFullScreen();
             MouseManager.SetScreenSize(_mainCanvas.Width, _mainCanvas.Height);
 
@@ -60,6 +58,9 @@ namespace Tinos3.Graphical.Desktop
                 _windowManager.AddWindow(new Window(50, 50, 320, 200, "Window 1", exampleContent));
             }
 
+            globalVars.isDesktopRunning = true;
+
+            Init.InitSounds();
         }
 
         private void DrawDesktopBackground(Canvas canvas)
