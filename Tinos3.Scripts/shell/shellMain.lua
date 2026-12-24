@@ -49,31 +49,28 @@ while true do
 
     elseif command == "help" then
         print("Available commands:")
-        print("  poweroff             - Shut down")
-        print("  reboot               - Reboot")
-        print("  help                 - Show help")
-        print("  ver                  - Show versions")
-        print("  fdisk                - Run FDisk")
-        print("  clear                - Clear screen")
-        print("  ls [path]            - List files")
-        print("  dir [path]           - List files")
-        print("  cat <file>           - Display a file")
-        print("  cp <source> <dest>   - Copy a file")
-        print("  run <script.lua>     - Execute a Lua script")
-        print("  mkdir <path>              - Create a directory")
-        print("  rmdir <path>              - Remove a directory")
-        print("  rm <path>                 - Remove a file")
-        print("  mv <src> <dest>           - Move a file")
-        print("  mvdir <src> <dest>        - Move a directory")
-        print("  ren <path> <name>         - Rename a file")
-        print("  rend <path> <name>        - Rename a directory")
-        print("  touch <file>              - Create a new file")
-        print("  nano <file>               - Edit a file with Nano (Clone)")
-        print("  startx               - Start the desktop")
-        print("  halt                 - Halt the system")
-        print("  ping <hostname>      - Ping a host")
-        print("  serve                - Start the web server. either serve static files or just a test server.")
-        print("  Other input          - Execute Lua code")
+        print("  poweroff, reboot, halt  - Power controls")
+        print("  help, ver, clear        - Shell info")
+        print("  ls [path], dir [path]  - List files")
+        print("  cat <file>             - Show a file")
+        print("  cp <src> <dest>        - Copy a file")
+        print("  mv <src> <dest>        - Move a file")
+        print("  mvdir <src> <dest>     - Move a directory")
+        print("  rm <path>              - Remove a file")
+        print("  mkdir <path>           - Create a directory")
+        print("  rmdir <path>           - Remove a directory")
+        print("  ren <path> <name>      - Rename a file")
+        print("  rend <path> <name>     - Rename a directory")
+        print("  touch <file>           - Create an empty file")
+        print("  nano <file>            - Edit a file")
+        print("  run <script.lua>       - Run a Lua script")
+        print("  ping <host>            - Ping a host")
+        print("  curl <url>             - Print a web response")
+        print("  wget <url> [file]      - Download to /mnt")
+        print("  fdisk                  - Manage disks")
+        print("  startx                 - Start desktop")
+        print("  serve <path> <port>    - Start web server")
+        print("  Other input            - Run Lua code")
 
     elseif command == "ver" then
         print("Tinos Version: " .. tostring(GetTinosVersion()))
@@ -92,6 +89,39 @@ while true do
             print("Usage: ping <hostname>")
         else
             Ping(arguments)
+        end
+
+    elseif command == "curl" then
+        if arguments == "" then
+            print("Usage: curl <url>")
+        else
+            local body, err = HTTPGet(arguments)
+            if body == nil then
+                print(tostring(err))
+            else
+                print(body)
+            end
+        end
+
+    elseif command == "wget" then
+        local url, destination = arguments:match("^(%S+)%s*(%S*)$")
+        if not url or url == "" then
+            print("Usage: wget <url> [file]")
+        else
+            if destination == "" then
+                destination = url:match("/([^/?#]+)[?#]?[^/]*$") or "download"
+            end
+            local body, err = HTTPGet(url)
+            if body == nil then
+                print(tostring(err))
+            else
+                local saved, saveError = HTTPSave(destination, body)
+                if saved then
+                    print("Saved to " .. destination)
+                else
+                    print(tostring(saveError))
+                end
+            end
         end
 
     elseif command == "cat" then
