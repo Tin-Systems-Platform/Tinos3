@@ -27,7 +27,7 @@ namespace Tinos3
             RegisterFSActions.InitFS();
             lua = new LuaInterpreter();
 
-            Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(lua);
+            Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(lua, false);
 
             Console.WriteLine("[LUA]: Testing registered function...");
             lua.DoString("assert(type(GetTinosVersion) == 'function')");

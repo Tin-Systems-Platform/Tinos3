@@ -14,35 +14,59 @@ namespace Tinos3.Abstractions.Lua.Tinos3
     {
 
 
-        public static void RegisterLuaFuncsToLuaInterpeter(LuaInterpreter lua)
+        public static void RegisterLuaFuncsToLuaInterpeter(LuaInterpreter lua, bool isTelnetInstance)
         {
-            var luaState = lua.State;
+            if (!isTelnetInstance)
+            {
+                var luaState = lua.State;
 
-            Console.WriteLine("[LUA]: Registering System API functions to Lua interpreter...");
+                Console.WriteLine("[LUA]: Registering System API functions to Lua interpreter...");
 
-            RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.GetCurrentDateTime, "GetCurrentDateTime");
-            RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.SetTinosVersion, "SetTinosVersion");
-            RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.GetTinosVersion, "GetTinosVersion");
-            RegisterHelper.RegisterCSharpFunctionToLua(luaState, PowerUtils.Shutdown, "Shutdown");
-            RegisterHelper.RegisterCSharpFunctionToLua(luaState, PowerUtils.Reboot, "Reboot");
-            RegisterHelper.RegisterCSharpFunctionToLua(luaState, PowerUtils.Halt, "Halt");
-            RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.ReadLine, "ReadLine");
-            RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.Clear, "Clear");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.GetCurrentDateTime, "GetCurrentDateTime");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.SetTinosVersion, "SetTinosVersion");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.GetTinosVersion, "GetTinosVersion");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, PowerUtils.Shutdown, "Shutdown");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, PowerUtils.Reboot, "Reboot");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, PowerUtils.Halt, "Halt");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.ReadLine, "ReadLine");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.Clear, "Clear");
 
-            RegisterFSApi.RegisterFSApiToLuaInterpeter(luaState);
+                RegisterFSApi.RegisterFSApiToLuaInterpeter(luaState);
 
-            RegisterApplicationApi.RegisterApplicationApiToLuaInterpreter(luaState);
+                RegisterApplicationApi.RegisterApplicationApiToLuaInterpreter(luaState);
 
-            RegisterGraphicalApi.RegisterGraphicalApiToLuaInterpeter(luaState);
+                RegisterGraphicalApi.RegisterGraphicalApiToLuaInterpeter(luaState);
 
-            RegisterNetworkingApi registerNetworkingApi = new RegisterNetworkingApi(luaState);
-            registerNetworkingApi.Register();
+                RegisterNetworkingApi registerNetworkingApi = new RegisterNetworkingApi(luaState);
+                registerNetworkingApi.Register();
 
 
             RegisterLuaFunc.Register(luaState, HttpGet.Get, "HTTPGet");
             RegisterLuaFunc.Register(luaState, HttpGet.Download, "HTTPDownload");
 
             Console.WriteLine("[LUA]: System API functions registered.");
+
+                Console.WriteLine("[LUA]: System API functions registered.");
+            }
+            else
+            {
+                var luaState = lua.State;
+
+                Console.WriteLine("[LUA]: Registering System API functions to Lua interpreter...");
+
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.GetCurrentDateTime, "GetCurrentDateTime");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.SetTinosVersion, "SetTinosVersion");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.GetTinosVersion, "GetTinosVersion");
+                RegisterHelper.RegisterCSharpFunctionToLua(luaState, TinosUtils.ReadLine, "ReadLine");
+
+                RegisterFSApi.RegisterFSApiToLuaInterpeter(luaState);
+
+                RegisterNetworkingApi registerNetworkingApi = new RegisterNetworkingApi(luaState);
+                registerNetworkingApi.Register();
+
+                Console.WriteLine("[LUA]: System API functions registered.");
+            }
+
         }
     }
 }
