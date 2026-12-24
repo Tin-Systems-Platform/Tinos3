@@ -1,12 +1,26 @@
 {
   "qemu": {
+    "memory": "512M",
+    "machineType": "q35",
+    "cpuModel": "max",
+    "serialMode": "stdio",
+    "networkCard": "e1000e",
+    "portForwards": [
+      "tcp::2323-:23",
+      "tcp::80808-:800"
+    ],
+    "keyboard": "ps2",
+    "mouse": "virtio-mouse-pci",
+    "audio": "none",
+    "enableNetwork": false,
+    "networkPorts": "5555",
+    "extraArgs": "",
     "disks": [
       {
         "path": "../test.img",
         "type": "ahci",
         "size": "256M"
       }
-    ],
-    "mouse": "virtio-mouse-pci"
+    ]
   }
 }

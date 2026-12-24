@@ -8,6 +8,50 @@ local function ParseCommand(input)
     return command, arguments
 end
 
+local function ParseWgetArguments(arguments)
+    local tokens = {}
+    for token in arguments:gmatch("%S+") do
+        tokens[#tokens + 1] = token
+    end
+
+    local username, password
+    local positional = {}
+    local index = 1
+
+    while index <= #tokens do
+        local token = tokens[index]
+        local userValue = token:match("^%-%-user=(.*)$")
+        local passwordValue = token:match("^%-%-password=(.*)$")
+
+        if token == "--user" or token == "-u" then
+            username = tokens[index + 1]
+            index = index + 2
+        elseif userValue ~= nil then
+            username = userValue
+            index = index + 1
+        elseif token == "--password" then
+            password = tokens[index + 1]
+            index = index + 2
+        elseif passwordValue ~= nil then
+            password = passwordValue
+            index = index + 1
+        else
+            positional[#positional + 1] = token
+            index = index + 1
+        end
+    end
+
+    if username and password == nil then
+        local user, embeddedPassword = username:match("^([^:]*):(.*)$")
+        if user then
+            username = user
+            password = embeddedPassword
+        end
+    end
+
+    return positional[1], positional[2], username, password
+end
+
 local function ExecuteLua(source, chunkName)
     local chunk, compileError = load(source, chunkName)
 
@@ -49,29 +93,29 @@ while true do
 
     elseif command == "help" then
         print("Available commands:")
-        print("  poweroff             - Shut down")
-        print("  reboot               - Reboot")
-        print("  help                 - Show help")
-        print("  ver                  - Show versions")
-        print("  fdisk                - Run FDisk")
-        print("  clear                - Clear screen")
-        print("  ls [path]            - List files")
-        print("  dir [path]           - List files")
-        print("  cat <file>           - Display a file")
-        print("  cp <source> <dest>   - Copy a file")
-        print("  run <script.lua>     - Execute a Lua script")
-        print("  mkdir <path>              - Create a directory")
-        print("  rmdir <path>              - Remove a directory")
-        print("  rm <path>                 - Remove a file")
-        print("  mv <src> <dest>           - Move a file")
-        print("  mvdir <src> <dest>        - Move a directory")
-        print("  ren <path> <name>         - Rename a file")
-        print("  rend <path> <name>        - Rename a directory")
-        print("  touch <file>              - Create a new file")
-        print("  nano <file>               - Edit a file with Nano (Clone)")
-        print("  startx               - Start the desktop")
-        print("  halt                 - Halt the system")
-        print("  Other input          - Execute Lua code")
+        print("  poweroff, reboot, halt  - Power controls")
+        print("  help, ver, clear        - Shell info")
+        print("  ls [path], dir [path]  - List files")
+        print("  cat <file>             - Show a file")
+        print("  cp <src> <dest>        - Copy a file")
+        print("  mv <src> <dest>        - Move a file")
+        print("  mvdir <src> <dest>     - Move a directory")
+        print("  rm <path>              - Remove a file")
+        print("  mkdir <path>           - Create a directory")
+        print("  rmdir <path>           - Remove a directory")
+        print("  ren <path> <name>      - Rename a file")
+        print("  rend <path> <name>     - Rename a directory")
+        print("  touch <file>           - Create an empty file")
+        print("  nano <file>            - Edit a file")
+        print("  run <script.lua>       - Run a Lua script")
+        print("  ping <host>            - Ping a host")
+        print("  curl <url>             - Print a web response")
+        print("  wget [options] <url> [file] - Download to /mnt")
+        print("    --user U --password P - HTTP Basic auth")
+        print("  fdisk                  - Manage disks")
+        print("  startx                 - Start desktop")
+        print("  serve <path> <port>    - Start web server")
+        print("  Other input            - Run Lua code")
 
     elseif command == "ver" then
         print("Tinos Version: " .. tostring(GetTinosVersion()))
@@ -84,6 +128,41 @@ while true do
     elseif command == "ls" or command == "dir" then
         local path = arguments ~= "" and arguments or "/mnt"
         ListFiles(path, command == "ls")
+
+    elseif command == "ping" then
+        if arguments == "" then
+            print("Usage: ping <hostname>")
+        else
+            Ping(arguments)
+        end
+
+    elseif command == "curl" then
+        if arguments == "" then
+            print("Usage: curl <url>")
+        else
+            local body, err = HTTPGet(arguments)
+            if body == nil then
+                print(tostring(err))
+            else
+                print(body)
+            end
+        end
+
+    elseif command == "wget" then
+        local url, destination, username, password = ParseWgetArguments(arguments)
+        if not url or url == "" then
+            print("Usage: wget [--user user] [--password pass] <url> [file]")
+        else
+            if not destination then
+                destination = url:match("/([^/?#]+)[?#]?[^/]*$") or "download"
+            end
+            local saved, err = HTTPDownload(url, destination, username, password)
+            if not saved then
+                print(tostring(err))
+            else
+                print("Saved to " .. destination)
+            end
+        end
 
     elseif command == "cat" then
         if arguments == "" then
@@ -187,6 +266,15 @@ while true do
     elseif command == "halt" then
         Halt()
         break
+
+    elseif command == "serve" then
+        local path, port = arguments:match("^(%S+)%s+(%d+)$")
+
+        if path and port then
+            StartServer(path, tonumber(port))
+        else
+            print("Usage: serve <path> <port>")
+    end
 
     elseif command == "rend" then
         local path, newName =

@@ -1,7 +1,9 @@
-﻿using System;
+﻿using Cosmos.Executable.Lua;
+using System;
 using System.Collections.Generic;
 using System.Text;
-using Cosmos.Executable.Lua;
+using Tinos.Api.Common.Lua;
+using Tinos3.Abstractions.Commands.Networking;
 using Tinos3.Abstractions.Lua.Tinos3.Helpers;
 using Tinos3.Abstractions.Lua.Tinos3.Registers;
 using Tinos3.Abstractions.Lua.Tinos3.Utils;
@@ -32,6 +34,13 @@ namespace Tinos3.Abstractions.Lua.Tinos3
             RegisterApplicationApi.RegisterApplicationApiToLuaInterpreter(luaState);
 
             RegisterGraphicalApi.RegisterGraphicalApiToLuaInterpeter(luaState);
+
+            RegisterNetworkingApi registerNetworkingApi = new RegisterNetworkingApi(luaState);
+            registerNetworkingApi.Register();
+
+
+            RegisterLuaFunc.Register(luaState, HttpGet.Get, "HTTPGet");
+            RegisterLuaFunc.Register(luaState, HttpGet.Download, "HTTPDownload");
 
             Console.WriteLine("[LUA]: System API functions registered.");
         }
