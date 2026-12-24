@@ -8,6 +8,50 @@ local function ParseCommand(input)
     return command, arguments
 end
 
+local function ParseWgetArguments(arguments)
+    local tokens = {}
+    for token in arguments:gmatch("%S+") do
+        tokens[#tokens + 1] = token
+    end
+
+    local username, password
+    local positional = {}
+    local index = 1
+
+    while index <= #tokens do
+        local token = tokens[index]
+        local userValue = token:match("^%-%-user=(.*)$")
+        local passwordValue = token:match("^%-%-password=(.*)$")
+
+        if token == "--user" or token == "-u" then
+            username = tokens[index + 1]
+            index = index + 2
+        elseif userValue ~= nil then
+            username = userValue
+            index = index + 1
+        elseif token == "--password" then
+            password = tokens[index + 1]
+            index = index + 2
+        elseif passwordValue ~= nil then
+            password = passwordValue
+            index = index + 1
+        else
+            positional[#positional + 1] = token
+            index = index + 1
+        end
+    end
+
+    if username and password == nil then
+        local user, embeddedPassword = username:match("^([^:]*):(.*)$")
+        if user then
+            username = user
+            password = embeddedPassword
+        end
+    end
+
+    return positional[1], positional[2], username, password
+end
+
 local function ExecuteLua(source, chunkName)
     local chunk, compileError = load(source, chunkName)
 
@@ -66,7 +110,8 @@ while true do
         print("  run <script.lua>       - Run a Lua script")
         print("  ping <host>            - Ping a host")
         print("  curl <url>             - Print a web response")
-        print("  wget <url> [file]      - Download to /mnt")
+        print("  wget [options] <url> [file] - Download to /mnt")
+        print("    --user U --password P - HTTP Basic auth")
         print("  fdisk                  - Manage disks")
         print("  startx                 - Start desktop")
         print("  serve <path> <port>    - Start web server")
@@ -104,23 +149,18 @@ while true do
         end
 
     elseif command == "wget" then
-        local url, destination = arguments:match("^(%S+)%s*(%S*)$")
+        local url, destination, username, password = ParseWgetArguments(arguments)
         if not url or url == "" then
-            print("Usage: wget <url> [file]")
+            print("Usage: wget [--user user] [--password pass] <url> [file]")
         else
-            if destination == "" then
+            if not destination then
                 destination = url:match("/([^/?#]+)[?#]?[^/]*$") or "download"
             end
-            local body, err = HTTPGet(url)
-            if body == nil then
+            local saved, err = HTTPDownload(url, destination, username, password)
+            if not saved then
                 print(tostring(err))
             else
-                local saved, saveError = HTTPSave(destination, body)
-                if saved then
-                    print("Saved to " .. destination)
-                else
-                    print(tostring(saveError))
-                end
+                print("Saved to " .. destination)
             end
         end
 
