@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>tinos3</ToolCommandName>
+    <PackageId>Tinos3.Tools</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Tin Systems Platform</Authors>
+    <Description>CLI for bootstrapping, building, and running the Tinos3 operating system.</Description>
+    <PackageProjectUrl>https://github.com/tin-systems-platform/tinos3</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/tin-systems-platform/tinos3</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="LICENSE.txt" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
