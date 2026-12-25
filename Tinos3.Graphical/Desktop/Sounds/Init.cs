@@ -21,12 +21,18 @@ namespace Tinos3.Graphical.Desktop.Sounds
                 return;
             }
 
-            // TODO: Not do this in this way, this is a test for this method, custom WAV files should be used instead of beeps, and this should be a startup sound.
-            int[] notes = { 262, 294, 330, 349, 392, 440, 494, 523 };
-            foreach (int note in notes)
+            Task.Run(() =>
             {
-                Console.Beep(note, 250);
-            }
+                Console.Beep(440, 500);
+
+                // Playing sounds, WAV files not yet, future release as i am not making the chime, tried, it was horrible to listen to, so i just used the beep sound. I will make a better sound in the future release.
+
+                int[] notes = { 262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784, 880, 988, 1046 };
+                foreach (int note in notes)
+                {
+                    Console.Beep(note, 250);
+                }
+            });
         }
     }
 }
