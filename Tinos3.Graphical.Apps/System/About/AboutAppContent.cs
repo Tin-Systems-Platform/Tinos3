@@ -45,7 +45,7 @@ namespace Tinos3.Graphical.Apps.System.About
             {
                 X = 20,
                 Y = 35,
-                Text = "Tinos3 OS\nVersion: 0.2.0 beta 3\nDeveloped by: randomusert and contributors\n\n"
+                Text = "Tinos3 OS\nVersion: 0.2.0 beta 4\nDeveloped by: randomusert and contributors\n\n"
             };
 
             aboutLabel.Draw(canvas);
