@@ -30,7 +30,7 @@ namespace Tinos3.Graphical.Desktop.Sounds
                 int[] notes = { 262, 294, 330, 349, 392, 440, 494, 523, 587, 659, 698, 784, 880, 988, 1046 };
                 foreach (int note in notes)
                 {
-                    Console.Beep(note, 250);
+                    Console.Beep(note, 100);
                 }
             });
         }
