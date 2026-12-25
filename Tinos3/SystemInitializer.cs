@@ -8,6 +8,7 @@ using Tinos3.Abstractions.Networking;
 using Tinos3.Api.Internal;
 using Tinos3.Api.SysConfig;
 using Tinos3.Api.Utilities;
+using Tinos3.Audio;
 using Tinos3.FS;
 using Tinos3.Graphical.Desktop;
 
@@ -44,6 +45,8 @@ namespace Tinos3
 
 
             Tinos3Network.Initialize();
+            AudioSystemInitializer.CheckAudioDevices();
+            AudioSystemInitializer.TestAudio();
             Native.test();
 
             Span<byte> buffer = stackalloc byte[64];

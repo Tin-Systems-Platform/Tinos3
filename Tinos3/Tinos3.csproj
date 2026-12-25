@@ -1,4 +1,4 @@
-<Project Sdk="Cosmos.Sdk/3.0.104">
+﻿<Project Sdk="Cosmos.Sdk/3.0.105">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -10,12 +10,13 @@
 
   <!-- Core kernel packages -->
   <ItemGroup>
-    <PackageReference Include="Cosmos.Kernel" Version="3.0.104" />
-    <PackageReference Include="Cosmos.Kernel.System" Version="3.0.104" />
+    <PackageReference Include="Cosmos.Kernel" Version="3.0.105" />
+    <PackageReference Include="Cosmos.Kernel.System" Version="3.0.105" />
   </ItemGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\Tinos3.Api\Tinos3.Api.csproj" />
+		<ProjectReference Include="..\Tinos3.Audio\Tinos3.Audio.csproj" />
 		<ProjectReference Include="..\\Tinos3.Abstractions\\Tinos3.Abstractions.csproj" />
 		<ProjectReference Include="..\\Tinos3.Shell\\Tinos3.Shell.csproj" />
 		<ProjectReference Include="..\\Tinos3.FS\\Tinos3.FS.csproj" />
