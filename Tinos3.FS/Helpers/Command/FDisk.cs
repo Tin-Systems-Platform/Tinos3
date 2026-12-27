@@ -5,6 +5,9 @@ using Cosmos.Kernel.System.FileSystem.Fat;
 using Cosmos.Kernel.System.Storage;
 using System;
 using Tinos3.FS;
+using Tinos.Api.Common.FS.Disk;
+using Tinos.Api.Common.FS.Mounting;
+using Tinos.Api.Common.FS.Partitions;
 
 namespace Tinos3.FS.Helpers.Command
 {
@@ -65,9 +68,15 @@ namespace Tinos3.FS.Helpers.Command
                                 startSector,
                                 sizeInSectors);
 
-                            Console.WriteLine(success
-                                ? "Partition created successfully."
-                                : "Partition creation failed.");
+                            if (success)
+                            {
+                                Console.WriteLine("Partition created successfully.");
+                                PrintRebootReminder();
+                            }
+                            else
+                            {
+                                Console.WriteLine("Partition creation failed.");
+                            }
 
                             break;
                         }
@@ -113,9 +122,15 @@ namespace Tinos3.FS.Helpers.Command
                                 startSector,
                                 sizeInSectors);
 
-                            Console.WriteLine(success
-                                ? "Partition deleted successfully."
-                                : "Partition deletion failed.");
+                            if (success)
+                            {
+                                Console.WriteLine("Partition deleted successfully.");
+                                PrintRebootReminder();
+                            }
+                            else
+                            {
+                                Console.WriteLine("Partition deletion failed.");
+                            }
 
                             break;
                         }
@@ -167,9 +182,15 @@ namespace Tinos3.FS.Helpers.Command
                                 oldSizeInSectors,
                                 newSizeInSectors);
 
-                            Console.WriteLine(success
-                                ? "Partition resized successfully."
-                                : "Partition resize failed.");
+                            if (success)
+                            {
+                                Console.WriteLine("Partition resized successfully.");
+                                PrintRebootReminder();
+                            }
+                            else
+                            {
+                                Console.WriteLine("Partition resize failed.");
+                            }
 
                             break;
                         }
@@ -239,17 +260,173 @@ namespace Tinos3.FS.Helpers.Command
                                     diskIndex,
                                     kind);
 
-                            Console.WriteLine(success
-                                ? $"Initialized {kind} successfully."
-                                : "Partition table initialization failed.");
+                            if (success)
+                            {
+                                Console.WriteLine($"Initialized {kind} successfully.");
+                                PrintRebootReminder();
+                            }
+                            else
+                            {
+                                Console.WriteLine("Partition table initialization failed.");
+                            }
 
                             break;
                         }
 
                     case "listdisks":
                         {
-                            Console.WriteLine("Available disks:");
-                            new DiskMgr().ListDisks();
+                            DiskInfo diskInfo = new();
+                            int diskCount = diskInfo.GetDiskCount();
+
+                            Console.WriteLine($"Available disks: {diskCount}");
+                            for (int diskIndex = 0; diskIndex < diskCount; diskIndex++)
+                            {
+                                try
+                                {
+                                    Console.WriteLine(
+                                        $"Disk {diskIndex}: {diskInfo.GetDiskSize(diskIndex)} MB, " +
+                                        $"{diskInfo.GetDiskType(diskIndex)}");
+                                }
+                                catch (ArgumentException ex)
+                                {
+                                    Console.WriteLine(
+                                        $"Unable to read disk {diskIndex}: {ex.Message}");
+                                }
+                            }
+                            break;
+                        }
+
+                    case "mount":
+                    case "mountro":
+                        {
+                            if (commandArgs.Length < 4 || commandArgs.Length > 5)
+                            {
+                                Console.WriteLine(
+                                    "Usage: mount <diskIndex> <partitionIndex> <mountPoint> [name]");
+                                Console.WriteLine(
+                                    "       mountro <diskIndex> <partitionIndex> <mountPoint> [name]");
+                                break;
+                            }
+
+                            if (!int.TryParse(commandArgs[1], out int diskIndex) ||
+                                diskIndex < 0 ||
+                                !int.TryParse(commandArgs[2], out int partitionIndex) ||
+                                partitionIndex < 0)
+                            {
+                                Console.WriteLine("Invalid disk or partition index.");
+                                break;
+                            }
+
+                            string mountPoint = commandArgs[3];
+                            string name = commandArgs.Length == 5
+                                ? commandArgs[4]
+                                : $"disk{diskIndex}-partition{partitionIndex}";
+
+                            try
+                            {
+                                if (command == "mountro")
+                                {
+                                    MountManager.MountPartitionWithReadOnlyFlag(
+                                        diskIndex,
+                                        partitionIndex,
+                                        mountPoint,
+                                        name);
+                                }
+                                else
+                                {
+                                    MountManager.MountPartitionWithDefaultFlags(
+                                        diskIndex,
+                                        partitionIndex,
+                                        mountPoint,
+                                        name);
+                                }
+
+                                Console.WriteLine(
+                                    $"Partition {partitionIndex} on disk {diskIndex} mounted at {mountPoint}.");
+                            }
+                            catch (ArgumentException ex)
+                            {
+                                Console.WriteLine($"Mount failed: {ex.Message}");
+                            }
+                            break;
+                        }
+
+                    case "unmount":
+                        {
+                            if (commandArgs.Length != 2)
+                            {
+                                Console.WriteLine("Usage: unmount <mountPoint>");
+                                break;
+                            }
+
+                            string mountPoint = commandArgs[1];
+                            if (VfsManager.TryUnmount(mountPoint))
+                                Console.WriteLine($"Unmounted {mountPoint}.");
+                            else
+                                Console.WriteLine(
+                                    $"Could not unmount {mountPoint}. Check that it is currently mounted.");
+                            break;
+                        }
+
+                    case "mounts":
+                        if (VfsManager.Mounts.Count == 0)
+                        {
+                            Console.WriteLine("No partitions are mounted.");
+                            break;
+                        }
+
+                        foreach (VfsMount mount in VfsManager.Mounts)
+                        {
+                            Console.WriteLine(
+                                $"{mount.MountPoint} -> {mount.Name} (source {mount.Source})");
+                        }
+                        break;
+
+                    case "partitionsize":
+                        {
+                            if (commandArgs.Length < 3 || commandArgs.Length > 4)
+                            {
+                                Console.WriteLine(
+                                    "Usage: partitionsize <diskIndex> <partitionIndex> [mb|gb]");
+                                break;
+                            }
+
+                            if (!int.TryParse(commandArgs[1], out int diskIndex) ||
+                                diskIndex < 0 ||
+                                !int.TryParse(commandArgs[2], out int partitionIndex) ||
+                                partitionIndex < 0)
+                            {
+                                Console.WriteLine("Invalid disk or partition index.");
+                                break;
+                            }
+
+                            bool showGB = commandArgs.Length == 4 &&
+                                commandArgs[3].Equals(
+                                    "gb",
+                                    StringComparison.OrdinalIgnoreCase);
+                            if (commandArgs.Length == 4 &&
+                                !showGB &&
+                                !commandArgs[3].Equals(
+                                    "mb",
+                                    StringComparison.OrdinalIgnoreCase))
+                            {
+                                Console.WriteLine("Unit must be mb or gb.");
+                                break;
+                            }
+
+                            try
+                            {
+                                string size = new PartitionSizes().GetPartitionSize(
+                                    partitionIndex,
+                                    diskIndex,
+                                    showGB);
+                                Console.WriteLine($"Partition size: {size}");
+                            }
+                            catch (ArgumentException ex)
+                            {
+                                Console.WriteLine($"Unable to get partition size: {ex.Message}");
+                            }
+
                             break;
                         }
 
@@ -267,6 +444,14 @@ namespace Tinos3.FS.Helpers.Command
                             Console.WriteLine(
                                 "  init <diskIndex> <MBR|GPT>");
                             Console.WriteLine("  listdisks");
+                            Console.WriteLine(
+                                "  mount <diskIndex> <partitionIndex> <mountPoint> [name]");
+                            Console.WriteLine(
+                                "  mountro <diskIndex> <partitionIndex> <mountPoint> [name]");
+                            Console.WriteLine("  unmount <mountPoint>");
+                            Console.WriteLine("  mounts");
+                            Console.WriteLine(
+                                "  partitionsize <diskIndex> <partitionIndex> [mb|gb]");
                             Console.WriteLine("  format <diskIndex> <partitionIndex> <filesystemType>");
                             Console.WriteLine("  help");
                             Console.WriteLine("  exit");
@@ -362,6 +547,13 @@ namespace Tinos3.FS.Helpers.Command
                         break;
                 }
             }
+        }
+
+        private static void PrintRebootReminder()
+        {
+            Console.WriteLine(
+                "Reboot the system before using the changed partition layout so the OS can " +
+                "discover it.");
         }
 
         private static bool Confirm()

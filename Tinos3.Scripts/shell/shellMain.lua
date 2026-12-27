@@ -113,6 +113,7 @@ while true do
         print("  wget [options] <url> [file] - Download to /mnt")
         print("    --user U --password P - HTTP Basic auth")
         print("  fdisk                  - Manage disks")
+        print("  disksetup              - Guided disk partitioning and formatting")
         print("  startx                 - Start desktop")
         print("  serve <path> <port>    - Start web server")
         print("  Other input            - Run Lua code")
@@ -124,6 +125,9 @@ while true do
 
     elseif command == "fdisk" then
         FDiskMain()
+
+    elseif command == "disksetup" then
+        DiskSetupMain()
 
     elseif command == "ls" or command == "dir" then
         local path = arguments ~= "" and arguments or "/mnt"
