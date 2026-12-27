@@ -34,6 +34,12 @@ namespace Tinos3.Abstractions.Lua.Tinos3.Registers
             RegisterHelper.RegisterCSharpFunctionToLua(lua, DiskManagerLuaAPI.ListDisks, "ListDisks");
             RegisterHelper.RegisterCSharpFunctionToLua(lua, DiskManagerLuaAPI.GetDiskCount, "GetDiskCount");
 
+            RegisterHelper.RegisterCSharpFunctionToLua(lua, MountWithDetails.MountPartition, "MountPartition");
+            RegisterHelper.RegisterCSharpFunctionToLua(lua, MountWithDetails.MountPartRO, "MountPartitionReadOnly");
+            RegisterHelper.RegisterCSharpFunctionToLua(lua, MountWithDetails.UnmountPartition, "UnmountPartition");
+            RegisterHelper.RegisterCSharpFunctionToLua(lua, MountWithDetails.ListMountedParts, "ListMountedPartitions");
+            RegisterHelper.RegisterCSharpFunctionToLua(lua, MountWithDetails.MountPartDefFlags, "MountPartitionDefaultFlags");
+
             Console.WriteLine("[LUA]: Kernel FS API initialized.");
         }
 
