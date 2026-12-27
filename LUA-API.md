@@ -47,6 +47,15 @@ reference.
 - [`ResizePartition`](#resizepartition)
 - [`ListDisks`](#listdisks)
 - [`GetDiskCount`](#getdiskcount)
+- [`GetDiskInfo`](#getdiskinfo)
+
+### Mount management
+
+- [`MountPartition`](#mountpartition)
+- [`MountPartitionReadOnly`](#mountpartitionreadonly)
+- [`UnmountPartition`](#unmountpartition)
+- [`ListMountedPartitions`](#listmountedpartitions)
+- [`MountPartitionDefaultFlags`](#mountpartitiondefaultflags)
 
 ### File system and interactive tools
 
@@ -64,6 +73,14 @@ reference.
 - [`MakeFile`](#makefile)
 - [`NanoMain`](#nanomain)
 - [`LoadScript`](#loadscript)
+
+### Networking
+
+- [`Ping`](#ping)
+- [`StartServer`](#startserver)
+- [`TelnetServer`](#telnetserver)
+- [`HTTPGet`](#httpget)
+- [`HTTPDownload`](#httpdownload)
 
 ## System API
 
@@ -488,6 +505,84 @@ Returns the disk count as a string prefixed with `"Disk Count: "`.
   internal disk-manager field. The behavior before that call is not verified
   and may fail because the field is initially unset.
 
+### `GetDiskInfo`
+
+```lua
+GetDiskInfo(diskIndex)
+```
+
+Builds disk information containing the zero-based disk index, size in MB,
+disk type, and disk count, and attempts to return it as a string.
+
+- **Parameters:** `diskIndex` — integer disk index.
+- **Returns:** the implementation pushes a formatted string but returns a Lua
+  result count of zero, so the Lua-facing result is not guaranteed. The
+  expected text format is
+  `"Disk Index: 0, Disk Size: 512 MB, Disk Type: ... , Disk Count: 1"`.
+- **Side effects:** reads disk metadata.
+
+## Mount management
+
+Mount indexes are zero-based. These wrappers perform no Lua-side validation and
+depend on the mounted-filesystem manager for success or failure reporting.
+
+### `MountPartition`
+
+```lua
+MountPartition(diskIndex, partitionIndex, mountPoint, name, flags)
+```
+
+Mounts a partition with explicit mount flags.
+
+- **Parameters:** `diskIndex` — disk index; `partitionIndex` — partition index;
+  `mountPoint` — mount path; `name` — mount name; `flags` — integer mount flags.
+- **Returns:** no values.
+
+### `MountPartitionReadOnly`
+
+```lua
+MountPartitionReadOnly(diskIndex, partitionIndex, mountPoint, name)
+```
+
+Mounts a partition with the read-only mount flag.
+
+- **Parameters:** `diskIndex`, `partitionIndex`, `mountPoint`, and `name` as in
+  [`MountPartition`](#mountpartition).
+- **Returns:** no values.
+
+### `UnmountPartition`
+
+```lua
+UnmountPartition(mountPoint)
+```
+
+Unmounts the partition associated with `mountPoint`.
+
+- **Parameters:** `mountPoint` — mounted path.
+- **Returns:** no values.
+
+### `ListMountedPartitions`
+
+```lua
+ListMountedPartitions()
+```
+
+Lists mounted partitions through the mount manager.
+
+- **Returns:** no values; output is console-based.
+
+### `MountPartitionDefaultFlags`
+
+```lua
+MountPartitionDefaultFlags(diskIndex, partitionIndex, mountPoint, name)
+```
+
+Mounts a partition using the mount manager's default flags.
+
+- **Parameters:** `diskIndex`, `partitionIndex`, `mountPoint`, and `name` as in
+  [`MountPartition`](#mountpartition).
+- **Returns:** no values.
+
 ## File system and interactive tools
 
 Relative paths are resolved below `/mnt`. Absolute paths are used as rooted
@@ -690,6 +785,94 @@ Reads a script file and returns its source text.
   message, or an exception message prefixed with `"Unable to read file ..."`.
 - **Side effects:** reads the resolved file; it does not execute the script.
 
+## Networking
+
+### `Ping`
+
+```lua
+Ping(hostname)
+```
+
+Pings an IPv4 host four times using a one-second receive timeout per packet.
+The wrapper resolves host names through DNS and prints the request, reply,
+statistics, and error output to the console.
+
+- **Parameters:** `hostname` — IPv4 address or resolvable host name.
+- **Returns:** no values.
+- **Limitations:** IPv6 destinations are rejected; resolution and network
+  failures are printed rather than returned to Lua.
+
+### `StartServer`
+
+```lua
+StartServer(path, port)
+```
+
+Starts the Tinos3 HTTP server for the supplied content path on `port`.
+
+- **Parameters:** `path` — server content path; `port` — numeric TCP port.
+- **Returns:** no values.
+- **Side effects:** starts a server and keeps it in the process-wide server
+  registry. A port already used by Tinos3 or a startup exception is reported
+  on the console.
+
+### `TelnetServer`
+
+```lua
+TelnetServer(port)
+```
+
+Starts a Telnet server on `port`. Incoming sessions create a Lua interpreter
+and execute the bundled Telnet shell script.
+
+- **Parameters:** `port` — numeric port convertable to an unsigned 16-bit
+  port.
+- **Returns:** no values on success. Invalid arguments cause a Lua error with
+  `"Usage: TelnetServer(port)"`.
+- **Side effects:** starts a network server and creates a restricted API set
+  for each Telnet shell interpreter.
+
+### `HTTPGet`
+
+```lua
+body, errorMessage = HTTPGet(url)
+```
+
+Performs an HTTP GET and returns the successful response body.
+
+- **Parameters:** `url` — nonblank HTTP or HTTPS URL.
+- **Returns:** one body string on success. On invalid input or failure, returns
+  `nil` and an error string.
+- **Behavior:** follows up to five HTTP redirects. Status codes outside 200-299
+  are failures.
+- **Side effects:** performs network I/O.
+
+### `HTTPDownload`
+
+```lua
+success, errorMessage = HTTPDownload(url, path, [username], [password])
+```
+
+Downloads a GET response body to a destination file.
+
+- **Parameters:**
+  - `url` — nonblank HTTP or HTTPS URL.
+  - `path` — destination path resolved by the file-system path helper.
+  - `username` and `password` — optional Basic Authentication credentials.
+    Credentials are sent only to the original URL's scheme, host, and port.
+- **Returns:** `true` on success. On invalid input or failure, returns `false`
+  and an error string.
+- **Behavior:** follows up to five redirects and rejects non-2xx status codes.
+- **Side effects:** writes a file and performs network I/O.
+
+## Telnet availability
+
+Telnet interpreter instances register only a restricted subset: `Ping`,
+`StartServer`, `TelnetServer`, the four system functions `GetCurrentDateTime`,
+`SetTinosVersion`, `GetTinosVersion`, and `ReadLine`, and all filesystem globals.
+They do not register application utilities, graphical APIs, `Shutdown`,
+`Reboot`, `Halt`, `Clear`, `HTTPGet`, or `HTTPDownload`.
+
 ## Coverage and unresolved issues
 
 The registration chain was traced from
@@ -699,8 +882,8 @@ The registration chain was traced from
 and [`RegisterHelper`](Tinos3.Abstractions/Lua/Tinos3/Helpers/RegisterHelper.cs)
 to each delegate implementation.
 
-- **Verified custom globals:** 41.
-- **Documented custom globals:** 41.
+- **Verified custom globals in the normal interpreter:** 52.
+- **Documented custom globals:** 52.
 - **Undocumented registered globals:** 0.
 - **Missing registration paths:** none found in the inspected source.
 - **Unverified or problematic behavior:**
@@ -713,6 +896,8 @@ to each delegate implementation.
     not verified from this repository.
   - `ListPartitions` intentionally prints only a summary; its source contains
     a TODO for returning partition data as a Lua table.
+  - `GetDiskInfo` pushes a formatted string but declares zero return values;
+    its Lua behavior should be corrected or verified as a maintainer review item.
   - File-system path normalization uses host-style `Path` behavior after
     mapping relative paths under `/mnt`; platform-specific path edge cases
     need runtime verification.
