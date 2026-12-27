@@ -113,6 +113,9 @@ public sealed class DiskSetup
         }
 
         FormatPartition(partitions[0], diskIndex, 0);
+        Console.WriteLine(
+            "Reboot the system before using the new partition elsewhere so the OS can " +
+            "discover the updated layout.");
     }
 
     private static void FormatExistingPartition()

@@ -68,9 +68,15 @@ namespace Tinos3.FS.Helpers.Command
                                 startSector,
                                 sizeInSectors);
 
-                            Console.WriteLine(success
-                                ? "Partition created successfully."
-                                : "Partition creation failed.");
+                            if (success)
+                            {
+                                Console.WriteLine("Partition created successfully.");
+                                PrintRebootReminder();
+                            }
+                            else
+                            {
+                                Console.WriteLine("Partition creation failed.");
+                            }
 
                             break;
                         }
@@ -116,9 +122,15 @@ namespace Tinos3.FS.Helpers.Command
                                 startSector,
                                 sizeInSectors);
 
-                            Console.WriteLine(success
-                                ? "Partition deleted successfully."
-                                : "Partition deletion failed.");
+                            if (success)
+                            {
+                                Console.WriteLine("Partition deleted successfully.");
+                                PrintRebootReminder();
+                            }
+                            else
+                            {
+                                Console.WriteLine("Partition deletion failed.");
+                            }
 
                             break;
                         }
@@ -170,9 +182,15 @@ namespace Tinos3.FS.Helpers.Command
                                 oldSizeInSectors,
                                 newSizeInSectors);
 
-                            Console.WriteLine(success
-                                ? "Partition resized successfully."
-                                : "Partition resize failed.");
+                            if (success)
+                            {
+                                Console.WriteLine("Partition resized successfully.");
+                                PrintRebootReminder();
+                            }
+                            else
+                            {
+                                Console.WriteLine("Partition resize failed.");
+                            }
 
                             break;
                         }
@@ -242,9 +260,15 @@ namespace Tinos3.FS.Helpers.Command
                                     diskIndex,
                                     kind);
 
-                            Console.WriteLine(success
-                                ? $"Initialized {kind} successfully."
-                                : "Partition table initialization failed.");
+                            if (success)
+                            {
+                                Console.WriteLine($"Initialized {kind} successfully.");
+                                PrintRebootReminder();
+                            }
+                            else
+                            {
+                                Console.WriteLine("Partition table initialization failed.");
+                            }
 
                             break;
                         }
@@ -324,7 +348,6 @@ namespace Tinos3.FS.Helpers.Command
                             {
                                 Console.WriteLine($"Mount failed: {ex.Message}");
                             }
-
                             break;
                         }
 
@@ -336,12 +359,27 @@ namespace Tinos3.FS.Helpers.Command
                                 break;
                             }
 
-                            MountManager.UnmountPartition(commandArgs[1]);
+                            string mountPoint = commandArgs[1];
+                            if (VfsManager.TryUnmount(mountPoint))
+                                Console.WriteLine($"Unmounted {mountPoint}.");
+                            else
+                                Console.WriteLine(
+                                    $"Could not unmount {mountPoint}. Check that it is currently mounted.");
                             break;
                         }
 
                     case "mounts":
-                        MountManager.ListMountedPartitions();
+                        if (VfsManager.Mounts.Count == 0)
+                        {
+                            Console.WriteLine("No partitions are mounted.");
+                            break;
+                        }
+
+                        foreach (VfsMount mount in VfsManager.Mounts)
+                        {
+                            Console.WriteLine(
+                                $"{mount.MountPoint} -> {mount.Name} (source {mount.Source})");
+                        }
                         break;
 
                     case "partitionsize":
@@ -509,6 +547,13 @@ namespace Tinos3.FS.Helpers.Command
                         break;
                 }
             }
+        }
+
+        private static void PrintRebootReminder()
+        {
+            Console.WriteLine(
+                "Reboot the system before using the changed partition layout so the OS can " +
+                "discover it.");
         }
 
         private static bool Confirm()
