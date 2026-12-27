@@ -17,8 +17,7 @@ public class TinosPartManager
     public void ListPartitions(int diskIndex)
     {
         _partitionManager.ListPartitions(diskIndex);
-    }
-
+}
     // Keep initialization explicit and refuse to replace an existing table.
     public bool InitializePartitionTable(int diskIndex, PartitionTableKind kind)
     {
@@ -102,4 +101,5 @@ public class TinosPartManager
 
         return disk;
     }
+
 }
