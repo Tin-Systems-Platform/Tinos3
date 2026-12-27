@@ -40,6 +40,8 @@ namespace Tinos3.Abstractions.Lua.Tinos3.Registers
             RegisterHelper.RegisterCSharpFunctionToLua(lua, MountWithDetails.ListMountedParts, "ListMountedPartitions");
             RegisterHelper.RegisterCSharpFunctionToLua(lua, MountWithDetails.MountPartDefFlags, "MountPartitionDefaultFlags");
 
+            RegisterHelper.RegisterCSharpFunctionToLua(lua, DiskManagerLuaAPI.GetDiskInfo, "GetDiskInfo");
+
             Console.WriteLine("[LUA]: Kernel FS API initialized.");
         }
 
