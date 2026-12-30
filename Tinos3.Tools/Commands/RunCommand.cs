@@ -8,7 +8,7 @@ internal static class RunCommand
     {
         if (args.Contains("--help") || args.Contains("-h"))
         {
-            Console.WriteLine("Usage: tinos3 run [--project DIR] [--disk IMAGE] [--audio] [--forward HOST:GUEST]... [-- COSMOS_RUN_OPTIONS...]");
+            Console.WriteLine("Usage: tinos3 run [--project DIR] [-d IMAGE] [--audio] [--forward HOST:GUEST]... [-- COSMOS_RUN_OPTIONS...]");
             return 0;
         }
 
@@ -30,6 +30,7 @@ internal static class RunCommand
                 case "-d":
                     if (i + 1 >= args.Length || !File.Exists(args[++i]))
                         return Error("-d requires an existing disk image.");
+                    cosmosArgs.AddRange(["-d", args[i]]);
                     break;
                 case "--": cosmosArgs.AddRange(args.Skip(i + 1)); i = args.Length; break;
                 default: return Error($"Unknown run option: {args[i]}");
