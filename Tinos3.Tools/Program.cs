@@ -32,7 +32,7 @@ internal static class Help
         Console.WriteLine("Usage: tinos3 <command> [arguments] [options]");
         Console.WriteLine();
         Console.WriteLine("Commands:");
-        Console.WriteLine("  bootstrap [DIRECTORY]  Clone the upstream Tinos3 repository.");
+        Console.WriteLine("  bootstrap [DIRECTORY]  Clone the upstream Tinos3 repository and its dependencies.");
         Console.WriteLine("  build [--project DIR]  Build the OS with 'cosmos build'.");
         Console.WriteLine("  run [--project DIR]    Run the OS with 'cosmos run'.");
         Console.WriteLine();

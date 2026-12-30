@@ -3,6 +3,7 @@ namespace Tinos3.Tools.Commands;
 internal static class BootstrapCommand
 {
     private const string Upstream = "https://github.com/tin-systems-platform/tinos3.git";
+    private const string AuraUI = "https://github.com/Tin-Systems-Platform/Aura.UI.git";
 
     public static int Execute(string[] args)
     {
@@ -26,6 +27,11 @@ internal static class BootstrapCommand
             return 2;
         }
 
-        return CommandSupport.RunProcess("git", Environment.CurrentDirectory, "clone", Upstream, destination);
+        if (CommandSupport.RunProcess("git", Environment.CurrentDirectory, "clone", Upstream, destination) != 0)
+        {
+            return 2;
+        }
+
+        return CommandSupport.RunProcess("git", destination, "clone", AuraUI, Path.Combine(destination, "Aura.UI"));
     }
 }
