@@ -13,5 +13,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Tinos3.Api\Tinos3.Api.csproj" />
+		<ProjectReference Include="../../Aura.UI/src/Aura.UI/Aura.UI.csproj" />
 	</ItemGroup>
 </Project>

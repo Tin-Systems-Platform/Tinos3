@@ -29,6 +29,12 @@ jobs:
             echo "Checking for Cosmos tools..."
             cosmos check
 
+        - name: Clone Aura.UI
+          run:  |
+            cd ..
+            git clone https://github.com/Tin-Systems-Platform/Aura.UI
+            cd Tinos3
+
         - name: Build Tinos3
           run: |
             echo "Starting build process..."
