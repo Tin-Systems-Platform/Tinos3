@@ -114,7 +114,6 @@ while true do
         print("    --user U --password P - HTTP Basic auth")
         print("  fdisk                  - Manage disks")
         print("  disksetup              - Guided disk partitioning and formatting")
-        print("  startx                 - Start desktop")
         print("  serve <path> <port>    - Start web server")
         print("  Other input            - Run Lua code")
 
@@ -268,9 +267,7 @@ while true do
 
     elseif command == "nano" then
         NanoMain(arguments)
-    
-    elseif command == "startx" then
-        startx()
+
 
     elseif command == "halt" then
         Halt()

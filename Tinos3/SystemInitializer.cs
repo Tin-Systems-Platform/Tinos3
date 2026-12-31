@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Tinos3.Abstractions.Lua.Tinos3;
-using Tinos3.Abstractions.Lua.Tinos3.graphical;
 using Tinos3.Abstractions.Networking;
 using Tinos3.Api.Internal;
 using Tinos3.Api.SysConfig;
@@ -69,7 +68,7 @@ namespace Tinos3
         }
 
         public void SysRun()
-        {
+        {/*
             var graphicalConfig = new GraphicalConfig();
             string startupCallback = null;
             graphicalConfig.GetConfig();
@@ -85,7 +84,7 @@ namespace Tinos3
             {
                 globalVars.isDesktopRunning = false;
                 Console.WriteLine("[KERNEL]: Graphical mode disabled. Starting shell...");
-            }
+            }*/
 
             shell.ShellMain(lua);
         }
