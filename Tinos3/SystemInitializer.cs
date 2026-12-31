@@ -9,6 +9,7 @@ using Tinos3.Api.SysConfig;
 using Tinos3.Api.Utilities;
 using Tinos3.Audio;
 using Tinos3.FS;
+using Tinos3.Graphical;
 using Tinos3.Graphical.Desktop;
 
 namespace Tinos3
@@ -64,27 +65,28 @@ namespace Tinos3
                 Console.WriteLine($"[KERNEL]: Error creating config directory: {ex.Message}");
             }
 
+
+            GraphicsInitializer.Initialize();
+
             Console.WriteLine("[KERNEL]: System initialized.");
         }
 
         public void SysRun()
-        {/*
+        {
             var graphicalConfig = new GraphicalConfig();
             string startupCallback = null;
             graphicalConfig.GetConfig();
 
             if (graphicalConfig.EnableGraphicalMode)
             {
-                Desktop desktop = new Desktop();
-                desktop.initDesktop(showExampleWindows: string.IsNullOrEmpty(startupCallback));
-
-                desktop.ActiveRenderLoop();
+                GraphicsInitializer.Draw();
+                globalVars.isDesktopRunning = true;
             }
             else
             {
                 globalVars.isDesktopRunning = false;
                 Console.WriteLine("[KERNEL]: Graphical mode disabled. Starting shell...");
-            }*/
+            }
 
             shell.ShellMain(lua);
         }
