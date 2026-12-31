@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading;
 using Tinos3.Abstractions.Lua.Tinos3;
 using Tinos3.Abstractions.Networking;
 using Tinos3.Api.Internal;
@@ -87,9 +88,9 @@ namespace Tinos3
 
             if (_graphicalMode)
             {
-                while (true) {
-                    GraphicsInitializer.Draw();
-                }
+                GraphicsInitializer.Draw();
+                Thread.Sleep(15);
+                return;
             }
 
             if (!_shellStarted)

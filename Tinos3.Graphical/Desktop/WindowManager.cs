@@ -8,15 +8,21 @@ using Tinos3.Api.Graphical;
 using Tinos.Api.Common.Graphics.Windows;
 using Aura.UI;
 using Aura.UI.Components;
+using AuraWindow = Aura.UI.Components.Window;
 
 namespace Tinos3.Graphical.Desktop;
 
 public class TWindowManager : Aura.UI.WindowManager
 {
     private readonly List<Component> _rootsToUpdate = new();
+    private AuraWindow? _movingWindow;
+    private int _lastPointerX;
+    private int _lastPointerY;
 
     public void UpdateComponents()
     {
+        UpdateWindowDrag();
+
         _rootsToUpdate.Clear();
         foreach (Component component in Component.Components)
         {
@@ -31,6 +37,68 @@ public class TWindowManager : Aura.UI.WindowManager
             if (root.Visible)
             {
                 UpdateTree(root);
+            }
+        }
+    }
+
+    private void UpdateWindowDrag()
+    {
+        PointerManager pointer = Gui.Pointer;
+
+        if (_movingWindow == null
+            && pointer.IsLeftButtonPressed
+            && pointer.LeftPressRoot is AuraWindow pressedWindow
+            && pressedWindow.Visible
+            && pressedWindow.TopBar != null
+            && pointer.IsLeftPressOn(pressedWindow.TopBar)
+            && !IsWindowButtonAt(pressedWindow, pointer.X, pointer.Y))
+        {
+            _movingWindow = pressedWindow;
+            _lastPointerX = pointer.X;
+            _lastPointerY = pointer.Y;
+            WindowMoving = true;
+            Gui.Windows.BringToFront(pressedWindow);
+        }
+
+        if (_movingWindow == null)
+        {
+            return;
+        }
+
+        int deltaX = pointer.X - _lastPointerX;
+        int deltaY = pointer.Y - _lastPointerY;
+        _lastPointerX = pointer.X;
+        _lastPointerY = pointer.Y;
+
+        if (deltaX != 0 || deltaY != 0)
+        {
+            int maxX = Math.Max(0, Gui.ScreenWidth - _movingWindow.Width);
+            int maxY = Math.Max(0, Gui.ScreenHeight - _movingWindow.Height);
+            _movingWindow.X = Math.Clamp(_movingWindow.X + deltaX, 0, maxX);
+            _movingWindow.Y = Math.Clamp(_movingWindow.Y + deltaY, 0, maxY);
+            MarkVisibleComponentsDirty();
+        }
+
+        if (pointer.IsLeftButtonReleased || !pointer.IsLeftButtonDown)
+        {
+            _movingWindow = null;
+            WindowMoving = false;
+        }
+    }
+
+    private static bool IsWindowButtonAt(AuraWindow window, int x, int y)
+    {
+        return (window.Close != null && window.Close.Visible && window.Close.IsInside(x, y))
+            || (window.Minimize != null && window.Minimize.Visible && window.Minimize.IsInside(x, y));
+    }
+
+    private static void MarkVisibleComponentsDirty()
+    {
+        foreach (Component component in Component.Components)
+        {
+            if (component.Visible)
+            {
+                component.ForceDirty = true;
             }
         }
     }

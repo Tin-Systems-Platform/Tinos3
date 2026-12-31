@@ -71,6 +71,10 @@ public sealed class ApplicationWindow : Window
     public ApplicationWindow(string title, int x, int y, int width, int height)
         : base(title, x, y, width, height)
     {
+        if (TopBar != null)
+        {
+            TopBar.SetSize(TopBar.Width, Gui.Font.Height + 6);
+        }
     }
 
     public override void Draw()
