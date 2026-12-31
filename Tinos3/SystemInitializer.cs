@@ -20,6 +20,9 @@ namespace Tinos3
         public Shell.Shell shell = new Shell.Shell();
 
         private static GlobalVars globalVars = new GlobalVars();
+        private bool _modeLoaded;
+        private bool _graphicalMode;
+        private bool _shellStarted;
 
         public void SysInit()
         {
@@ -73,22 +76,28 @@ namespace Tinos3
 
         public void SysRun()
         {
-            var graphicalConfig = new GraphicalConfig();
-            string startupCallback = null;
-            graphicalConfig.GetConfig();
-
-            if (graphicalConfig.EnableGraphicalMode)
+            if (!_modeLoaded)
             {
-                GraphicsInitializer.Draw();
-                globalVars.isDesktopRunning = true;
+                var graphicalConfig = new GraphicalConfig();
+                graphicalConfig.GetConfig();
+                _graphicalMode = graphicalConfig.EnableGraphicalMode;
+                globalVars.isDesktopRunning = _graphicalMode;
+                _modeLoaded = true;
             }
-            else
+
+            if (_graphicalMode)
             {
-                globalVars.isDesktopRunning = false;
+                while (true) {
+                    GraphicsInitializer.Draw();
+                }
+            }
+
+            if (!_shellStarted)
+            {
                 Console.WriteLine("[KERNEL]: Graphical mode disabled. Starting shell...");
+                _shellStarted = true;
+                shell.ShellMain(lua);
             }
-
-            shell.ShellMain(lua);
         }
     }
 }

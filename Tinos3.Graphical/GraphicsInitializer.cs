@@ -2,6 +2,7 @@
 using Aura.UI.Components;
 using Cosmos.Kernel.System.Graphics;
 using Cosmos.Kernel.System.Graphics.Fonts;
+using Cosmos.Kernel.System.Input;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,10 +13,16 @@ namespace Tinos3.Graphical
     public class GraphicsInitializer
     {
         static Canvas canvas = Canvas.GetFullScreen();
+        private static TDesktop? desktop;
 
         public static void Initialize()
         {
-            Gui.Initialize(canvas, PCScreenFont.DefaultFont);
+            // Cosmos clamps mouse coordinates to its configured screen bounds (1024x768 by default).
+            // Keep those bounds in sync with the framebuffer Aura.UI draws onto.
+            MouseManager.SetScreenSize(canvas.Width, canvas.Height);
+            Gui.Initialize(canvas, PCScreenFont.DefaultFont, new TWindowManager());
+            Gui.BottomInset = Taskbar.TaskbarHeight;
+            desktop = new TDesktop();
         }
 
         public static void Draw()
@@ -25,13 +32,17 @@ namespace Tinos3.Graphical
                 throw new InvalidOperationException("GraphicsInitializer not initialized or initializitation failed. Call Initialize() first.");
             }
 
-            TDesktop desktop = new TDesktop();
-            desktop.Draw();
+            if (desktop == null)
+            {
+                throw new InvalidOperationException("GraphicsInitializer not initialized. Call Initialize() first.");
+            }
 
-            // Once per frame.
+            // Read input and update the retained Aura.UI desktop once per frame.
             Gui.Pointer.Update();
-            KeyboardInput.Update();                                 // for TextBox and ListBox
-            Gui.Windows.DrawWindows();                              // draws what changed, puts the root components on the screen
+            KeyboardInput.Update();
+            desktop.Update();
+            ((TWindowManager)Gui.Windows).UpdateComponents();
+            Gui.Windows.DrawWindows();
             Gui.Pointer.DrawCursor();
             canvas.Display();
         }

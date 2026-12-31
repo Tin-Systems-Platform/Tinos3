@@ -1,36 +1,29 @@
-﻿using Aura.UI.Components;
-using Cosmos.Kernel.System.Graphics;
-using System;
-using System.Collections.Generic;
 using System.Drawing;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
+using Aura.UI.Components;
 
 namespace Tinos3.Graphical.Desktop
 {
-    public class Taskbar : Panel
+    public sealed class Taskbar : Panel
     {
-        public static int TaskbarHeight = 40;
+        public const int TaskbarHeight = 48;
 
-        public Button StartButton;
+        public Button StartButton { get; }
 
         public Taskbar(Color color, int x, int y, int width, int height) : base(color, x, y, width, height)
         {
-            int startButtonWidth = 70;
-            int startButtonHeight = 28;
-            int startButtonX = 2;
-            int startButtonY = 2;
-
-            StartButton = new Button("Start", startButtonX, startButtonY, startButtonWidth, startButtonHeight);
-            StartButton.Click = () =>
+            int buttonHeight = height > 8 ? height - 12 : height;
+            StartButton = new Button("Start", 6, (height - buttonHeight) / 2, 84, buttonHeight)
             {
-                // Handle Start button click event
-                Console.WriteLine("Start button clicked!");
+                TextColor = Color.White
             };
 
             AddChild(StartButton);
+        }
 
-
+        public override void Draw()
+        {
+            base.Draw();
+            SaveCacheBuffer();
         }
     }
 }
