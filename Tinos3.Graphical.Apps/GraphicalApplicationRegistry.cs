@@ -2,6 +2,7 @@ using Tinos3.Api.Packaging;
 using Tinos3.Graphical.Apps.Clock;
 using Tinos3.Graphical.Apps.System.About;
 using Tinos3.Graphical.Apps.System.Calc;
+using Tinos3.Graphical.Apps.System.DiskManager;
 using Tinos3.Graphical.Apps.System.FileExplorer;
 using Tinos3.Graphical.Apps.System.Notepad;
 using Tinos3.Graphical.Apps.System.PowerManagement;
@@ -21,7 +22,8 @@ public static class GraphicalApplicationRegistry
         new TerminalApplication(),
         new CalculatorApplication(),
         new NotepadApplication(),
-        new FileExplorerApplication()
+        new FileExplorerApplication(),
+        new DiskManagerApplication()
     };
 
     public static IApplication[] CreateDefaultApplications()

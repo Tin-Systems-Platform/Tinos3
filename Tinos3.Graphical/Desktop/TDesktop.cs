@@ -46,15 +46,15 @@ namespace Tinos3.Graphical.Desktop
             Taskbar.AddChild(_clock);
 
             int menuWidth = Math.Min(280, screenWidth);
-            int menuHeight = Math.Min(400, Math.Max(0, screenHeight - taskbarHeight));
+            _applications = GraphicalApplicationRegistry.CreateDefaultApplications();
+            int desiredMenuHeight = 40 + _applications.Length * 42;
+            int menuHeight = Math.Min(desiredMenuHeight, Math.Max(0, screenHeight - taskbarHeight));
             _startMenu = new CachedPanel(Color.FromArgb(42, 49, 61), 0,
                 screenHeight - taskbarHeight - menuHeight, menuWidth, menuHeight);
             _startMenu.Borders = true;
 
             var menuTitle = new Label("Applications", Color.White, 16, 12);
             _startMenu.AddChild(menuTitle);
-
-            _applications = GraphicalApplicationRegistry.CreateDefaultApplications();
             GraphicalApplicationRegistry.SetScriptRunner(ExecuteRunCommand);
             GraphicalApplicationRegistry.SetTerminalCommandRunner(terminalCommandRunner);
             for (int i = 0; i < _applications.Length; i++)
