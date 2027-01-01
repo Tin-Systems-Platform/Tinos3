@@ -8,13 +8,17 @@ namespace Tinos3.Api.SysConfig
     {
         public bool EnableGraphicalMode { get; set; } = true;
 
-        public void GetConfig()
+        public void GetConfig(bool promptOnFirstRun = true)
         {
             try
             {
-
                 if (!File.Exists("mnt/config/config.ini"))
                 {
+                    if (!promptOnFirstRun)
+                    {
+                        return;
+                    }
+
                     Console.WriteLine("Do you want to enable graphical mode? (Y/n):");
 
                     var inputOnFirstRun = Console.ReadLine();
@@ -53,7 +57,7 @@ namespace Tinos3.Api.SysConfig
             }
         }
 
-        public void SaveConfig()
+        public bool SaveConfig()
         {
             var lines = new List<string>
             {
@@ -63,10 +67,12 @@ namespace Tinos3.Api.SysConfig
             try
             {
                 File.WriteAllLines("mnt/config/config.ini", lines);
+                return true;
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[KERNEL]: Error saving config: {ex.Message}");
+                return false;
             }
         }
     }

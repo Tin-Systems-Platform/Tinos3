@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Tinos3.Api\Tinos3.Api.csproj" />
     <ProjectReference Include="..\Tinos3.Audio\Tinos3.Audio.csproj" />
 	  <ProjectReference Include="..\Tinos3.Graphical.Apps\Tinos3.Graphical.Apps.csproj" />
+	  <ProjectReference Include="../../Aura.UI/src/Aura.UI/Aura.UI.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,28 +1,34 @@
-local windowId
-local nameTextBoxId
+local app = TinosApp.run({
+    title = "Lua App Framework Example",
+    x = 80,
+    y = 80,
+    width = 460,
+    height = 330
+}, function(app)
+    app:label("Enter your name:", 20, 48)
+    local name = app:textbox(20, 76, 400, 32, "")
 
-function greet_from_gui()
-    local name = GetTextBoxText(windowId, nameTextBoxId)
-    if name == "" then
-        name = "Lua user"
-    end
-    MessageBox("Greeting", "Hello, " .. name .. "!", "information")
-end
+    app:button("Greet", 20, 120, 120, 38, function(currentApp)
+        local value = name:getText()
+        if value == "" then
+            value = "Lua user"
+        end
+        currentApp:messageBox("Greeting", "Hello, " .. value .. "!", "information")
+    end)
 
-function open_file_dialog()
-    OpenFileDialog("file_selected")
-end
+    app:label("Selected file:", 20, 174)
+    local selectedFile = app:textbox(20, 202, 400, 32, "")
 
-function file_selected(path)
-    MessageBox("File selected", path, "information")
-end
-
-function gui_example()
-    windowId = CreateWindow("Lua app", 80, 80, 360, 230)
-    AddLabel(windowId, 20, 45, "Enter your name:")
-    nameTextBoxId = AddTextBox(windowId, 20, 75, 250, 32, "")
-    AddButton(windowId, 20, 120, 140, 38, "Greet", "greet_from_gui")
-    AddButton(windowId, 175, 120, 160, 38, "Open file...", "open_file_dialog")
-end
-
-startx("gui_example")
+    app:button("Choose file...", 20, 250, 150, 38, function(currentApp)
+        currentApp:openFileDialog(function(_, path)
+            selectedFile:setText(path)
+            currentApp:setTitle("File: " .. path)
+        end)
+    end)
+    app:button("Close", 188, 250, 100, 38, function(currentApp)
+        currentApp:close()
+    end)
+    app:onClose(function()
+        print("Lua app window closed.")
+    end)
+end)

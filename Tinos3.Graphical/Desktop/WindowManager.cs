@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Cosmos.Kernel.System.Graphics;
 using Cosmos.Kernel.System.Graphics.Fonts;
 using Cosmos.Kernel.System.Input;
@@ -5,205 +6,168 @@ using System;
 using System.Drawing;
 using Tinos3.Api.Graphical;
 using Tinos.Api.Common.Graphics.Windows;
+using Aura.UI;
+using Aura.UI.Components;
+using AuraWindow = Aura.UI.Desktop.Window;
+using Aura.UI.Desktop;
+using Aura.UI.Input;
 
 namespace Tinos3.Graphical.Desktop;
 
-public class WindowManager
+public class TWindowManager : Aura.UI.Components.WindowManager
 {
-    private readonly List<Window> _windows;
+    private readonly List<Component> _rootsToUpdate = new();
+    private AuraWindow? _movingWindow;
+    private Component? _taskbar;
+    private Component? _startMenu;
+    private int _lastPointerX;
+    private int _lastPointerY;
 
-    // Edge-triggered mouse state
-    private bool _wasLeftButtonDown;
-    private bool _isDragging;
-    private Window _inputCaptureWindow;
-    private int _dragOffsetX;
-    private int _dragOffsetY;
-    private Window _draggedWindow;
-    private GetGraphicsResources _graphicsResources;
-
-    public int ScreenWidth { get; set; }
-    public int ScreenHeight { get; set; }
-
-    public WindowManager(int screenWidth, int screenHeight)
+    public void SetDesktopLayers(Component taskbar, Component startMenu)
     {
-        _windows = new List<Window>();
-        ScreenWidth = screenWidth;
-        ScreenHeight = screenHeight;
-        _graphicsResources = new GetGraphicsResources();
+        _taskbar = taskbar;
+        _startMenu = startMenu;
     }
 
-    public WindowManager() {
-    }
-
-    public void AddWindow(Window window)
+    public void PrioritizeDesktopLayers()
     {
-        _windows.Add(window);
-        SetActiveWindow(window);
-    }
-
-    public void RemoveWindow(Window window)
-    {
-        _windows.Remove(window);
-        // Mark all remaining windows as dirty since the background behind them changed
-        foreach (var w in _windows) w.IsDirty = true;
-    }
-
-    public bool ContainsWindow(Window window) => _windows.Contains(window);
-
-    public void SetActiveWindow(Window window)
-    {
-        foreach (var w in _windows)
+        if (_taskbar == null || _startMenu == null)
         {
-            if (w.IsActive != (w == window))
+            return;
+        }
+
+        int desktopZIndex = Math.Max(_taskbar.zIndex, _startMenu.zIndex);
+        foreach (Component component in Component.Components)
+        {
+            if (component.IsRoot
+                && component.Visible
+                && component != _taskbar
+                && component != _startMenu
+                && component.zIndex > desktopZIndex)
             {
-                w.IsActive = (w == window);
-                w.IsDirty = true; // Focus change requires redraw
+                BringToFront(_startMenu);
+                BringToFront(_taskbar);
+                return;
             }
         }
-        // Move to end of list for correct Z-ordering (renders last = on top)
-        _windows.Remove(window);
-        _windows.Add(window);
     }
 
-    // put the current window to be inactive but keep it in the list for rendering
-    public void SetInactiveWindow(Window window)
+    protected override void DrawHostLayers()
     {
-        // TODO: Take only the current active window and set it to inactive, instead of setting all windows to inactive.
-        if (window.IsActive)
+        if (_taskbar?.Visible == true)
         {
-            window.IsActive = false;
-            window.IsDirty = true; // Focus change requires redraw
+            DrawComponent(_taskbar);
+        }
+
+        if (_startMenu?.Visible == true)
+        {
+            DrawComponent(_startMenu);
         }
     }
 
-    public void HandleInput()
+    public void UpdateComponents()
     {
-        int mouseX = (int)MouseManager.X;
-        int mouseY = (int)MouseManager.Y;
-        bool isLeftButtonDown = MouseManager.LeftButton;
+        UpdateWindowDrag();
 
-        // Capture the window where a press begins so widgets receive the
-        // matching release even if the pointer moves outside the window.
-        Window inputWindow = null;
-        if (isLeftButtonDown && !_wasLeftButtonDown)
+        _rootsToUpdate.Clear();
+        foreach (Component component in Component.Components)
         {
-            for (int i = _windows.Count - 1; i >= 0; i--)
+            if (component.IsRoot && component.Visible)
             {
-                if (_windows[i].ContainsPoint(mouseX, mouseY))
-                {
-                    _inputCaptureWindow = _windows[i];
-                    break;
-                }
+                _rootsToUpdate.Add(component);
             }
         }
 
-        if (_inputCaptureWindow != null && (isLeftButtonDown || _wasLeftButtonDown))
+        foreach (Component root in _rootsToUpdate)
         {
-            inputWindow = _inputCaptureWindow;
-        }
-        else
-        {
-            for (int i = _windows.Count - 1; i >= 0; i--)
+            if (root.Visible)
             {
-                if (_windows[i].ContainsPoint(mouseX, mouseY))
-                {
-                    inputWindow = _windows[i];
-                    break;
-                }
+                UpdateTree(root);
             }
         }
-
-        inputWindow?.HandleContentInput(mouseX, mouseY, isLeftButtonDown);
-        if (!isLeftButtonDown && _wasLeftButtonDown)
-        {
-            _inputCaptureWindow = null;
-        }
-
-        // 1. Detect Mouse Down (Rising Edge)
-        if (isLeftButtonDown && !_wasLeftButtonDown)
-        {
-            // Check windows from top to bottom
-            for (int i = _windows.Count - 1; i >= 0; i--)
-            {
-                Window w = _windows[i];
-
-                // Check Close Button Click
-                if (w.IsActive && w.IsCloseButtonHovered(mouseX, mouseY))
-                {
-                    RemoveWindow(w);
-                    break; // Stop processing this click
-                }
-
-                if (w.IsInTitleBar(mouseX, mouseY))
-                {
-                    SetActiveWindow(w);
-                    _isDragging = true;
-                    _draggedWindow = w;
-                    _dragOffsetX = mouseX - w.X;
-                    _dragOffsetY = mouseY - w.Y;
-                    break;
-                }
-                else if (w.ContainsPoint(mouseX, mouseY))
-                {
-                    SetActiveWindow(w);
-                    break;
-                }
-            }
-        }
-
-        // 2. Stop dragging immediately when the left button is released.
-        if (!isLeftButtonDown)
-        {
-            _isDragging = false;
-            _draggedWindow = null;
-        }
-
-        // 3. Handle Dragging only while the left button is held.
-        if (isLeftButtonDown && _isDragging && _draggedWindow != null)
-        {
-            _draggedWindow.X = mouseX - _dragOffsetX;
-            _draggedWindow.Y = mouseY - _dragOffsetY;
-
-            // Clamp to screen bounds (Architecture/Robustness)
-            if (_draggedWindow.X < 0) _draggedWindow.X = 0;
-            if (_draggedWindow.Y < 0) _draggedWindow.Y = 0;
-            if (_draggedWindow.X + _draggedWindow.Width > ScreenWidth)
-                _draggedWindow.X = ScreenWidth - _draggedWindow.Width;
-            if (_draggedWindow.Y + _draggedWindow.Height > ScreenHeight)
-                _draggedWindow.Y = ScreenHeight - _draggedWindow.Height;
-
-            _draggedWindow.IsDirty = true; // Movement requires redraw
-        }
-
-        _wasLeftButtonDown = isLeftButtonDown;
     }
 
-    public void HandleKeyInput(ConsoleKeyInfo keyInfo)
+    private void UpdateWindowDrag()
     {
-        Window targetWindow = null;
+        PointerManager pointer = Gui.Pointer;
 
-        for (int i = _windows.Count - 1; i >= 0; i--)
+        if (_movingWindow == null
+            && pointer.IsLeftButtonPressed
+            && pointer.LeftPressRoot is AuraWindow pressedWindow
+            && pressedWindow.Visible
+            && pressedWindow.TopBar != null
+            && pointer.IsLeftPressOn(pressedWindow.TopBar)
+            && !IsWindowButtonAt(pressedWindow, pointer.X, pointer.Y))
         {
-            if (_windows[i].IsActive)
-            {
-                targetWindow = _windows[i];
-                break;
-            }
+            _movingWindow = pressedWindow;
+            _lastPointerX = pointer.X;
+            _lastPointerY = pointer.Y;
+            WindowMoving = true;
+            Gui.Windows.BringToFront(pressedWindow);
         }
 
-        if (targetWindow == null && _windows.Count > 0)
+        if (_movingWindow == null)
         {
-            targetWindow = _windows[_windows.Count - 1];
+            return;
         }
 
-        targetWindow?.HandleContentKeyInput(keyInfo);
+        int deltaX = pointer.X - _lastPointerX;
+        int deltaY = pointer.Y - _lastPointerY;
+        _lastPointerX = pointer.X;
+        _lastPointerY = pointer.Y;
+
+        if (deltaX != 0 || deltaY != 0)
+        {
+            int maxX = Math.Max(0, Gui.ScreenWidth - _movingWindow.Width);
+            int maxY = Math.Max(0, Gui.ScreenHeight - _movingWindow.Height);
+            _movingWindow.X = Math.Clamp(_movingWindow.X + deltaX, 0, maxX);
+            _movingWindow.Y = Math.Clamp(_movingWindow.Y + deltaY, 0, maxY);
+            MarkVisibleComponentsDirty();
+        }
+
+        if (pointer.IsLeftButtonReleased || !pointer.IsLeftButtonDown)
+        {
+            _movingWindow = null;
+            WindowMoving = false;
+        }
     }
 
-    public void RenderAll(Canvas targetCanvas)
+    private static bool IsWindowButtonAt(AuraWindow window, int x, int y)
     {
-        foreach (var window in _windows)
+        return (window.Close != null && window.Close.Visible && window.Close.IsInside(x, y))
+            || (window.Minimize != null && window.Minimize.Visible && window.Minimize.IsInside(x, y));
+    }
+
+    private static void MarkVisibleComponentsDirty()
+    {
+        foreach (Component component in Component.Components)
         {
-            window.Render(targetCanvas);
+            if (component.Visible)
+            {
+                component.ForceDirty = true;
+            }
+        }
+    }
+
+    private static void UpdateTree(Component component)
+    {
+        component.Update();
+
+        foreach (Component child in component.Children)
+        {
+            if (!child.Visible)
+            {
+                continue;
+            }
+
+            // Window.Update already updates these built-in controls.
+            if (component is Aura.UI.Desktop.Window window
+                && (child == window.Close || child == window.Minimize))
+            {
+                continue;
+            }
+
+            UpdateTree(child);
         }
     }
 }

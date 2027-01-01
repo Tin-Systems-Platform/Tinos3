@@ -7,7 +7,7 @@ Instructions for AI agents contributing to Tinos3.
 Tinos3 is not a typical C# 14 project targeting the .NET 10 SDK. It is an operating system built on the CosmosOS Gen3 project:
 
 - Repository: https://github.com/CosmosOS/Cosmos
-- Cosmos Gen3 user wiki: https://cosmosos.github.io/v3.0.97/index.html
+- Cosmos Gen3 user wiki: https://cosmosos.github.io/v3.0.109/index.html
 
 **IMPORTANT: Use the Cosmos user wiki, not the developer wiki, when looking up APIs and instructions for OS development.**
 
@@ -30,7 +30,10 @@ Do not assume that standard .NET APIs, runtime behavior, or development workflow
 - `Tinos3.Scripts`: Scripts bundled into the kernel image.
 - `Tinos3.Shell`: The shell, which executes a Lua script from `Tinos3.Scripts`.
 - `Tinos3.Api`: Multi module APIs like from `Tinos3.Graphical`
-- `Tinos3.Graphical`: Graphical stuff
+- `Tinos3.Graphical`: Graphical stuff (Now with Aura.UI)
+- `Tinos3.Graphical.Apps`: Graphical applications (Now with Aura.UI)
+- `Tinos3.Audio`: Audio-related functionality.
+- `Tinos3.Tools`: Development tools and utilities on the CLI of the development environment.
 
 Use these module boundaries when deciding where new functionality belongs. Inspect existing implementations before adding or moving code between projects.
 

@@ -10,6 +10,8 @@ Here's a list of requirements for compiling.
 
 - [.NET](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 - [Cosmos OS gen3](https://github.com/cosmosos/cosmos)
+- [Aura.UI](https://github.com/Tin-Systems-Platform/Aura.UI) The link is for a fork of Aura.UI.
+- [PowerShell](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell?view=powershell-7.3) (pwsh on linux and MacOS)
 
 ### Build
 #### Windows
@@ -23,9 +25,7 @@ Or you could manually make the ISO image by doing the same command as in Linux o
 
 #### Linux or MacOS
 ```Bash
-cd Tinos3/ #This is required or you would need to modify the cosmos command
-
-cosmos build
+bash build.sh
 ```
 
 ## Development

@@ -1,5 +1,6 @@
 ﻿
 using Cosmos.Executable.Lua;
+using Cosmos.Kernel.System.Input;
 using System;
 
 namespace Tinos3.Abstractions.Applications.Nano
@@ -33,9 +34,9 @@ namespace Tinos3.Abstractions.Applications.Nano
                     cursorX,
                     cursorY);
 
-                ConsoleKeyInfo keyInfo = Console.ReadKey(intercept: true);
+                KeyEvent keyInfo = KeyboardManager.ReadKey();
 
-                if (keyInfo.Key == ConsoleKey.S &&
+                if (keyInfo.Key == Key.S &&
                     keyInfo.Modifiers.HasFlag(ConsoleModifiers.Control))
                 {
                     NanoFileIO.WriteFile(
@@ -49,23 +50,23 @@ namespace Tinos3.Abstractions.Applications.Nano
                     continue;
                 }
 
-                if (keyInfo.Key == ConsoleKey.Q &&
+                if (keyInfo.Key == Key.Q &&
                     keyInfo.Modifiers.HasFlag(ConsoleModifiers.Control))
                 {
                     Console.Clear();
                     break;
                 }
 
-                if (keyInfo.Key == ConsoleKey.C &&
+                if (keyInfo.Key == Key.C &&
                     keyInfo.Modifiers.HasFlag(ConsoleModifiers.Control))
                 {
                     NanoRenderer.ShowMessage(
                         $"Lines: {buffer.LineCount}. Press a key...");
-                    Console.ReadKey(intercept: true);
+                    KeyboardManager.ReadKey();
                     continue;
                 }
 
-                if (keyInfo.Key == ConsoleKey.Escape)
+                if (keyInfo.Key == Key.Escape)
                     break;
 
                 NanoInput.HandleShortcut(

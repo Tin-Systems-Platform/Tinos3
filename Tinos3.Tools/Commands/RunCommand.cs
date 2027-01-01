@@ -8,7 +8,7 @@ internal static class RunCommand
     {
         if (args.Contains("--help") || args.Contains("-h"))
         {
-            Console.WriteLine("Usage: tinos3 run [--project DIR] [--audio] [--forward HOST:GUEST]... [-- COSMOS_RUN_OPTIONS...]");
+            Console.WriteLine("Usage: tinos3 run [--project DIR] [-d IMAGE] [--audio] [--forward HOST:GUEST]... [-- COSMOS_RUN_OPTIONS...]");
             return 0;
         }
 
@@ -25,6 +25,12 @@ internal static class RunCommand
                     if (i + 1 >= args.Length || !TryParseForward(args[++i], out var host, out var guest))
                         return Error("Expected --forward HOST:GUEST with valid ports from 1 to 65535.");
                     cosmosArgs.AddRange(["--hostfwd", $"tcp::{host}-:{guest}"]);
+                    break;
+                case "--arm": cosmosArgs.Add("-a arm64"); break;
+                case "-d":
+                    if (i + 1 >= args.Length || !File.Exists(args[++i]))
+                        return Error("-d requires an existing disk image.");
+                    cosmosArgs.AddRange(["-d", args[i]]);
                     break;
                 case "--": cosmosArgs.AddRange(args.Skip(i + 1)); i = args.Length; break;
                 default: return Error($"Unknown run option: {args[i]}");

@@ -1,16 +1,19 @@
 ﻿using Cosmos.Executable.Lua;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
+using System.Threading;
 using Tinos3.Abstractions.Lua.Tinos3;
-using Tinos3.Abstractions.Lua.Tinos3.graphical;
 using Tinos3.Abstractions.Networking;
 using Tinos3.Api.Internal;
 using Tinos3.Api.SysConfig;
 using Tinos3.Api.Utilities;
 using Tinos3.Audio;
 using Tinos3.FS;
+using Tinos3.Graphical;
 using Tinos3.Graphical.Desktop;
+using Tinos3.Scripts;
 
 namespace Tinos3
 {
@@ -20,6 +23,9 @@ namespace Tinos3
         public Shell.Shell shell = new Shell.Shell();
 
         private static GlobalVars globalVars = new GlobalVars();
+        private bool _modeLoaded;
+        private bool _graphicalMode;
+        private bool _shellStarted;
 
         public void SysInit()
         {
@@ -41,7 +47,7 @@ namespace Tinos3
             PanicHandler.Initialize();
             Console.WriteLine("[KERNEL]: System panic handler initialized successfully!");
 
-            TVersion.SetTinosVersion("Tinos3 0.2.0 the Rewritten Tinos3");
+            TVersion.SetTinosVersion("Tinos3 0.3.0 beta 1");
 
 
             Tinos3Network.Initialize();
@@ -65,29 +71,71 @@ namespace Tinos3
                 Console.WriteLine($"[KERNEL]: Error creating config directory: {ex.Message}");
             }
 
+
+            GraphicsInitializer.Initialize(ExecuteLshCommand,
+                interpreter => Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(interpreter, false));
+
             Console.WriteLine("[KERNEL]: System initialized.");
+        }
+
+        private string ExecuteLshCommand(string command)
+        {
+            TextReader? previousInput = lua.Input;
+            TextWriter? previousOutput = lua.Output;
+            TextWriter? previousError = lua.Error;
+            TextReader previousConsoleInput = Console.In;
+            TextWriter previousConsoleOutput = Console.Out;
+            TextWriter previousConsoleError = Console.Error;
+            using var input = new StringReader(command + "\n");
+            using var output = new StringWriter();
+
+            try
+            {
+                lua.Input = input;
+                lua.Output = output;
+                lua.Error = output;
+                Console.SetIn(input);
+                Console.SetOut(output);
+                Console.SetError(output);
+                lua.DoString("LSH_GUI_MODE = true; ReadLine = function() return io.read() end; Clear = function() end");
+                lua.DoString(Encoding.UTF8.GetString(ScriptResources.Get("Tinos3.Scripts.shell.shellMain.lua")));
+                return output.ToString();
+            }
+            finally
+            {
+                lua.Input = previousInput;
+                lua.Output = previousOutput;
+                lua.Error = previousError;
+                Console.SetIn(previousConsoleInput);
+                Console.SetOut(previousConsoleOutput);
+                Console.SetError(previousConsoleError);
+            }
         }
 
         public void SysRun()
         {
-            var graphicalConfig = new GraphicalConfig();
-            string startupCallback = null;
-            graphicalConfig.GetConfig();
-
-            if (graphicalConfig.EnableGraphicalMode)
+            if (!_modeLoaded)
             {
-                Desktop desktop = new Desktop();
-                desktop.initDesktop(showExampleWindows: string.IsNullOrEmpty(startupCallback));
-
-                desktop.ActiveRenderLoop();
+                var graphicalConfig = new GraphicalConfig();
+                graphicalConfig.GetConfig();
+                _graphicalMode = graphicalConfig.EnableGraphicalMode;
+                globalVars.isDesktopRunning = _graphicalMode;
+                _modeLoaded = true;
             }
-            else
+
+            if (_graphicalMode)
             {
-                globalVars.isDesktopRunning = false;
+                GraphicsInitializer.Draw();
+                Thread.Sleep(15);
+                return;
+            }
+
+            if (!_shellStarted)
+            {
                 Console.WriteLine("[KERNEL]: Graphical mode disabled. Starting shell...");
+                _shellStarted = true;
+                shell.ShellMain(lua);
             }
-
-            shell.ShellMain(lua);
         }
     }
 }

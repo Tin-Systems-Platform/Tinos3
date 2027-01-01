@@ -18,6 +18,7 @@ internal static class BuildCommand
             else if (args[i] == "--") cosmosArgs.AddRange(args.Skip(i + 1));
             else if (args[i] == "--project") return UsageError("--project requires a directory.");
             else return UsageError($"Unknown build option: {args[i]}");
+            if (args[i] == "--arm") cosmosArgs.Add("-a arm64");
             if (args[i] == "--") break;
         }
 
