@@ -7,6 +7,7 @@ using Tinos3.Graphical.Apps.System.FileExplorer;
 using Tinos3.Graphical.Apps.System.Notepad;
 using Tinos3.Graphical.Apps.System.PowerManagement;
 using Tinos3.Graphical.Apps.System.Run;
+using Tinos3.Graphical.Apps.System.Settings;
 using Tinos3.Graphical.Apps.System.Terminal;
 
 namespace Tinos3.Graphical.Apps;
@@ -23,7 +24,8 @@ public static class GraphicalApplicationRegistry
         new CalculatorApplication(),
         new NotepadApplication(),
         new FileExplorerApplication(),
-        new DiskManagerApplication()
+        new DiskManagerApplication(),
+        new SettingsApplication()
     };
 
     public static IApplication[] CreateDefaultApplications()
