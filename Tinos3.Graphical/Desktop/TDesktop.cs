@@ -7,7 +7,6 @@ using Cosmos.Executable.Lua;
 using Cosmos.Kernel.System;
 using Tinos3.Api.Packaging;
 using Tinos3.Graphical.Apps;
-using Tinos3.Graphical.Lua;
 using Tinos3.Api.Utilities;
 using Aura.UI.Desktop;
 
@@ -21,12 +20,14 @@ namespace Tinos3.Graphical.Desktop
         private readonly Panel _startMenu;
         private readonly Label _clock;
         private readonly IApplication[] _applications;
+        private readonly Action<LuaInterpreter> _luaApiRegistrar;
         private DateTime _lastClockUpdate;
 
         public Taskbar Taskbar { get; }
 
-        public TDesktop(Func<string, string> terminalCommandRunner)
+        public TDesktop(Func<string, string> terminalCommandRunner, Action<LuaInterpreter> luaApiRegistrar)
         {
+            _luaApiRegistrar = luaApiRegistrar ?? throw new ArgumentNullException(nameof(luaApiRegistrar));
             if (!Gui.IsInitialized)
             {
                 throw new InvalidOperationException("Initialize Aura.UI before creating the desktop.");
@@ -156,7 +157,7 @@ namespace Tinos3.Graphical.Desktop
             }
         }
 
-        private static void ExecuteLuaFile(string path)
+        private void ExecuteLuaFile(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
             {
@@ -173,7 +174,7 @@ namespace Tinos3.Graphical.Desktop
             try
             {
                 var lua = new LuaInterpreter();
-                GraphicalLuaApi.Register(lua);
+                _luaApiRegistrar(lua);
                 lua.DoString(File.ReadAllText(path));
             }
             catch (Exception exception)

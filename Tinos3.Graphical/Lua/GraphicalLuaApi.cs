@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
-using System.Text;
 using Aura.UI;
 using Aura.UI.Components;
 using Aura.UI.Desktop;
@@ -504,17 +503,16 @@ public sealed class GraphicalLuaApi
     {
         try
         {
-            if (argument == null)
+            ILuaState lua = _interpreter.State;
+            lua.GetGlobal(callbackName);
+            int argumentCount = 0;
+            if (argument != null)
             {
-                ILuaState lua = _interpreter.State;
-                lua.GetGlobal(callbackName);
-                lua.Call(0, 0);
-            }
-            else
-            {
-                _interpreter.DoString(callbackName + "(" + QuoteLuaString(argument) + ")");
+                lua.PushString(argument);
+                argumentCount = 1;
             }
 
+            lua.Call(argumentCount, 0);
             error = string.Empty;
             return true;
         }
@@ -567,44 +565,4 @@ public sealed class GraphicalLuaApi
         return int.TryParse(ReadString(lua, index), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
     }
 
-    private static string QuoteLuaString(string value)
-    {
-        var result = new StringBuilder(value.Length + 2);
-        result.Append('"');
-        foreach (char character in value)
-        {
-            switch (character)
-            {
-                case '\\':
-                    result.Append("\\\\");
-                    break;
-                case '"':
-                    result.Append("\\\"");
-                    break;
-                case '\n':
-                    result.Append("\\n");
-                    break;
-                case '\r':
-                    result.Append("\\r");
-                    break;
-                case '\t':
-                    result.Append("\\t");
-                    break;
-                default:
-                    if (character < ' ')
-                    {
-                        result.Append('\\');
-                        result.Append(((int)character).ToString("D3", CultureInfo.InvariantCulture));
-                    }
-                    else
-                    {
-                        result.Append(character);
-                    }
-                    break;
-            }
-        }
-
-        result.Append('"');
-        return result.ToString();
-    }
 }

@@ -23,7 +23,7 @@ if errorlevel 1 (
 if not exist "..\Aura.UI" (
     echo.
     echo Aura.UI source directory not found. Cloning the Aura.UI repository...
-    git clone https://github.com/Tin-Systems-Platform/Aura.UI ..\Aura.UI
+    git clone https://github.com/Tin-Systems-Platform/Aura.UI ..\Aura.UI --branch tinos3-related-patches --single-branch --depth 1
     if errorlevel 1 (
         echo.
         echo Failed to clone Aura.UI repository.

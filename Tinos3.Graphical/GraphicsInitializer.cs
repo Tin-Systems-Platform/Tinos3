@@ -17,7 +17,7 @@ namespace Tinos3.Graphical
         static Canvas canvas = Canvas.GetFullScreen();
         private static TDesktop? desktop;
 
-        public static void Initialize(Func<string, string> terminalCommandRunner)
+        public static void Initialize(Func<string, string> terminalCommandRunner, Action<Cosmos.Executable.Lua.LuaInterpreter> luaApiRegistrar)
         {
             // Cosmos clamps mouse coordinates to its configured screen bounds (1024x768 by default).
             // Keep those bounds in sync with the framebuffer Aura.UI draws onto.
@@ -29,7 +29,7 @@ namespace Tinos3.Graphical
                 bundledFont.GetLineHeight(fontSize), bundledFont.GetAscent(fontSize));
             Gui.Initialize(canvas, guiFont, new TWindowManager());
             Gui.BottomInset = Taskbar.TaskbarHeight;
-            desktop = new TDesktop(terminalCommandRunner);
+            desktop = new TDesktop(terminalCommandRunner, luaApiRegistrar);
         }
 
         public static void Draw()

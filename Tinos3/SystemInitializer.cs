@@ -72,7 +72,8 @@ namespace Tinos3
             }
 
 
-            GraphicsInitializer.Initialize(ExecuteLshCommand);
+            GraphicsInitializer.Initialize(ExecuteLshCommand,
+                interpreter => Tinos3Lua.RegisterLuaFuncsToLuaInterpeter(interpreter, false));
 
             Console.WriteLine("[KERNEL]: System initialized.");
         }

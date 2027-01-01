@@ -22,7 +22,7 @@ if [[ ! -d "$ROOT/../Aura.UI" ]]; then
     echo
     echo "Aura.UI source directory not found. Cloning the Aura.UI repository..."
 
-    if ! git clone https://github.com/Tin-Systems-Platform/Aura.UI "$ROOT/../Aura.UI"; then
+    if ! git clone https://github.com/Tin-Systems-Platform/Aura.UI "$ROOT/../Aura.UI" --branch tinos3-related-patches --single-branch --depth 1; then
         echo
         echo "Failed to clone Aura.UI repository."
         exit 1

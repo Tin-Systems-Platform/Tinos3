@@ -222,9 +222,10 @@ Returns the current local date as `yyyy-MM-dd`.
 
 ## Graphical applications
 
-The graphical desktop and Aura.UI are initialized by the system before a Lua
-app is launched. The desktop's Run command and File Explorer register these
-functions in each launched `.lua` interpreter. `startx` calls an app's named
+The system interpreter is registered with the custom API during startup. The
+desktop's Run command and File Explorer register the same complete local API in
+each interpreter they create for a `.lua` app. The graphical desktop and Aura.UI
+are initialized before these scripts launch. `startx` calls an app's named
 startup function; it does not initialize or own the desktop render loop. Scripts
 can also create windows directly at top level. Window IDs are integers local to
 the Lua interpreter that created them. Widget coordinates are relative to the
@@ -875,11 +876,12 @@ Downloads a GET response body to a destination file.
 
 ## Telnet availability
 
-Telnet interpreter instances register only a restricted subset: `Ping`,
-`StartServer`, `TelnetServer`, the four system functions `GetCurrentDateTime`,
-`SetTinosVersion`, `GetTinosVersion`, and `ReadLine`, and all filesystem globals.
-They do not register application utilities, graphical APIs, `Shutdown`,
-`Reboot`, `Halt`, `Clear`, `HTTPGet`, or `HTTPDownload`.
+Telnet interpreter instances intentionally register a restricted subset:
+`Ping`, `StartServer`, `TelnetServer`, `GetCurrentDateTime`, `SetTinosVersion`,
+`GetTinosVersion`, `ReadLine`, and filesystem globals. They do not register
+application utilities, graphical APIs, `Shutdown`, `Reboot`, `Halt`, `Clear`,
+`HTTPGet`, or `HTTPDownload`. This restriction is specific to remote Telnet
+sessions; local system and desktop-launched Lua scripts get the full API.
 
 ## Coverage and unresolved issues
 
@@ -888,12 +890,19 @@ The registration chain was traced from
 [`Tinos3Lua`](Tinos3.Abstractions/Lua/Tinos3/Tinos3Lua.cs),
 [`RegisterFSApi`](Tinos3.Abstractions/Lua/Tinos3/Registers/RegisterFSApi.cs),
 and [`RegisterHelper`](Tinos3.Abstractions/Lua/Tinos3/Helpers/RegisterHelper.cs)
-to each delegate implementation.
+to each delegate implementation. The desktop script runner receives this same
+registration callback through [`GraphicsInitializer`](Tinos3.Graphical/GraphicsInitializer.cs)
+and [`TDesktop`](Tinos3.Graphical/Desktop/TDesktop.cs). The built-in shell and
+`LoadScript` evaluate scripts in the already-registered system interpreter;
+Telnet creates interpreters with the restricted registration mode.
 
 - **Verified custom globals in the normal interpreter:** 52.
 - **Documented custom globals:** 52.
 - **Undocumented registered globals:** 0.
-- **Missing registration paths:** none found in the inspected source.
+- **Missing local registration paths:** none found in the inspected source;
+  system and desktop-launched local scripts use the full registration path.
+- **Restricted registration path:** Telnet sessions intentionally receive the
+  documented reduced API set.
 - **Unverified or problematic behavior:**
   - `SetTinosVersion` reports one return value but pushes none.
   - `ListDisks` reports one return value but pushes none.

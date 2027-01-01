@@ -15,7 +15,7 @@ namespace Tinos3.Graphical.Desktop
             int buttonHeight = height > 8 ? height - 12 : height;
             StartButton = new Button("Start", 6, (height - buttonHeight) / 2, 84, buttonHeight)
             {
-                TextColor = Color.White
+                TextColor = Color.Black
             };
 
             AddChild(StartButton);
