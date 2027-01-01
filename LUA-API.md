@@ -1,10 +1,11 @@
 # Tinos3 Lua API
 
-This reference covers the custom Lua globals registered by Tinos3. The
-globals are installed during `SystemInitializer.SysInit`, after the file
-system is initialized and before the shell starts. Standard Lua globals,
-including `print`, `load`, `pcall`, `io`, and `_VERSION`, are not part of this
-reference.
+This reference covers the custom Lua globals registered by Tinos3. The system
+interpreter receives its globals during `SystemInitializer.SysInit`, after the
+file system is initialized and before the shell starts. The graphical globals
+are also registered in each Lua interpreter created to run a desktop app.
+Standard Lua globals, including `print`, `load`, `pcall`, `io`, and `_VERSION`,
+are not part of this reference.
 
 ## API index
 
@@ -221,54 +222,59 @@ Returns the current local date as `yyyy-MM-dd`.
 
 ## Graphical applications
 
-The GUI function globals are registered before the desktop starts. Call
-`startx` with the name of a global Lua startup function. Tinos3 initializes an
-empty desktop, calls that function so it can create windows and widgets, then
-enters the GUI render loop. Window and widget functions require this startup
-callback because they return an error until the desktop is initialized. The
-desktop exits when Escape is pressed.
-
-Window IDs are integers returned by `CreateWindow`. Button coordinates and
-label coordinates are relative to the window's full canvas, whose top edge
-includes the title bar (30 pixels high).
+The graphical desktop and Aura.UI are initialized by the system before a Lua
+app is launched. The desktop's Run command and File Explorer register these
+functions in each launched `.lua` interpreter. `startx` calls an app's named
+startup function; it does not initialize or own the desktop render loop. Scripts
+can also create windows directly at top level. Window IDs are integers local to
+the Lua interpreter that created them. Widget coordinates are relative to the
+window; use a `y` coordinate below the title bar (normally 32 or greater) for
+content.
 
 ```lua
-function on_greet()
-    print("Hello from the GUI")
+local windowId
+local nameTextBoxId
+
+function greet_from_gui()
+    local name = GetTextBoxText(windowId, nameTextBoxId)
+    if name == "" then
+        name = "Lua user"
+    end
+    MessageBox("Greeting", "Hello, " .. name .. "!", "information")
 end
 
-function initialize_app()
-    local windowId = CreateWindow("Lua app", 80, 80, 320, 180)
-    AddLabel(windowId, 20, 50, "This window was created from Lua")
-    AddButton(windowId, 20, 90, 180, 40, "Greet", "on_greet")
-local inputId = AddTextBox(windowId, 20, 135, 220, 32, "Lua")
-local currentText = GetTextBoxText(windowId, inputId)
-MessageBox("Welcome", "Current text: " .. currentText, "information")
-OpenFileDialog("on_file_selected")
+function gui_example()
+    windowId = CreateWindow("Lua app", 80, 80, 360, 230)
+    AddLabel(windowId, 20, 45, "Enter your name:")
+    nameTextBoxId = AddTextBox(windowId, 20, 75, 250, 32, "")
+    AddButton(windowId, 20, 120, 140, 38, "Greet", "greet_from_gui")
 end
 
-function on_file_selected(path)
-    MessageBox("Selected file", path)
-end
-
-startx("initialize_app")
+startx("gui_example")
 ```
+
+Every function that returns an error uses two Lua return values: `nil` and an
+error message. Successful calls return the value described below. Coordinates
+are clamped when creating a window so it remains on-screen. Window dimensions
+must be positive and fit both the screen and Aura.UI's 999-pixel component size
+limit.
 
 ### `startx`
 
 ```lua
-startx("initialize_app")
+success, errorMessage = startx(callbackName)
 ```
 
-Starts the graphical desktop and calls the named global Lua function once
-after GUI initialization. Omit the argument to start the built-in demo desktop.
+Calls the named global Lua function immediately in the same interpreter. It is
+intended as an app entry point after the desktop has launched the script.
 
-- **Parameters:** optional `startupCallbackName` — name of a global Lua
-  function, without parentheses.
-- **Returns:** no values on success; a `nil, errorMessage` pair if the argument
-  is not a string.
-- **Side effects:** initializes graphics, invokes the startup function, and
-  blocks in the desktop loop until Escape is pressed.
+- **Parameters:** `callbackName` — a global function name without parentheses;
+  names must use ASCII letters, digits, or underscores and cannot start with a
+  digit.
+- **Returns:** `true` on success, or `nil, errorMessage` if the name is invalid,
+  the desktop is unavailable, or the callback raises an error.
+- **Side effects:** runs the startup callback. It does not initialize or block
+  the graphical desktop.
 
 ### `CreateWindow`
 
@@ -276,10 +282,12 @@ after GUI initialization. Omit the argument to start the built-in demo desktop.
 windowId, errorMessage = CreateWindow(title, x, y, width, height)
 ```
 
-Creates and activates a window with a title bar and close button. The
-coordinates are screen coordinates. Width and height must be positive.
+Creates and shows a movable window with a title bar, close button, and a
+screen-clamped position. The dimensions must be positive and no larger than the
+screen or Aura.UI's 999-pixel component limit.
 
-- **Returns:** the new integer window ID, or `nil, errorMessage` on failure.
+- **Returns:** an integer window ID, or `nil, errorMessage` if the desktop is
+  unavailable or dimensions are invalid.
 
 ### `AddLabel`
 
@@ -287,12 +295,12 @@ coordinates are screen coordinates. Width and height must be positive.
 success, errorMessage = AddLabel(windowId, x, y, text)
 ```
 
-Adds a black text label to a Lua-created window. Coordinates are relative to
-the window canvas; use a `y` coordinate of at least 30 to place text below the
-title bar.
+Adds a black label to a Lua-created window. Coordinates are relative to the
+window; the title bar occupies the top of the window, so place content at about
+`y = 32` or greater.
 
-- **Returns:** `true` on success, or `nil, errorMessage` for an invalid window
-  or arguments.
+- **Returns:** `true`, or `nil, errorMessage` for an invalid window ID or
+  integer coordinates.
 
 ### `AddButton`
 
@@ -302,13 +310,13 @@ success, errorMessage = AddButton(
 )
 ```
 
-Adds a button to a Lua-created window. `callbackName` is the name of a global
-Lua function, without parentheses. The function runs when the user presses and
-releases the mouse button over the widget. It receives no arguments. Callback
-errors are printed to the console.
+Adds a button. `callbackName` must be a global Lua function name without
+parentheses, using only ASCII letters, digits, and underscores and not starting
+with a digit. The callback runs on a mouse click and receives no arguments;
+callback errors are printed to the console.
 
-- **Returns:** `true` on success, or `nil, errorMessage` for invalid arguments
-  or an unknown window ID.
+- **Returns:** `true`, or `nil, errorMessage` for an invalid callback name,
+  unknown window ID, or dimensions outside 1–999 pixels.
 
 ### `AddTextBox`
 
@@ -318,12 +326,12 @@ textBoxId, errorMessage = AddTextBox(
 )
 ```
 
-Adds a keyboard-editable text box to a Lua-created window. Text boxes receive
-keyboard input while their window is active and they have focus. The initial
-text is optional and is truncated to the visible capacity of the box.
+Adds a single-line editable text box. Keyboard input goes to the focused control
+in the active window. `initialText` defaults to the empty string; text can be
+longer than the visible area and the control scrolls to the cursor.
 
-- **Returns:** a one-based text box ID local to that window, or `nil,
-  errorMessage` for invalid arguments or a non-Lua window.
+- **Returns:** a one-based integer ID local to that window, or `nil,
+  errorMessage` for an unknown window ID or dimensions outside 1–999 pixels.
 
 ### `GetTextBoxText`
 
@@ -331,10 +339,9 @@ text is optional and is truncated to the visible capacity of the box.
 text, errorMessage = GetTextBoxText(windowId, textBoxId)
 ```
 
-Returns the current text in a text box created with `AddTextBox`.
+Returns the current text of a text box created by `AddTextBox`.
 
-- **Returns:** one string, or `nil, errorMessage` if the window or text box ID
-  is invalid.
+- **Returns:** one string, or `nil, errorMessage` if either ID is unknown.
 
 ### `SetWindowTitle`
 
@@ -342,10 +349,9 @@ Returns the current text in a text box created with `AddTextBox`.
 success, errorMessage = SetWindowTitle(windowId, title)
 ```
 
-Changes the title of a Lua-created window.
+Changes a Lua-created window's title.
 
-- **Returns:** `true` on success, or `nil, errorMessage` for invalid arguments
-  or an unknown window ID.
+- **Returns:** `true`, or `nil, errorMessage` for an unknown window ID.
 
 ### `CloseWindow`
 
@@ -353,10 +359,9 @@ Changes the title of a Lua-created window.
 success, errorMessage = CloseWindow(windowId)
 ```
 
-Closes and removes a Lua-created window.
+Disposes and removes a Lua-created window. The window's ID is no longer valid.
 
-- **Returns:** `true` on success, or `nil, errorMessage` for an invalid or
-  unknown window ID.
+- **Returns:** `true`, or `nil, errorMessage` for an unknown window ID.
 
 ### `MessageBox`
 
@@ -366,10 +371,11 @@ windowId, errorMessage = MessageBox(title, message, [type])
 
 Opens a message window with an OK button. The optional type is
 `"information"` (default, or `"info"`), `"warning"`, or `"error"`; matching is
-case-insensitive. The returned window ID can be passed to `CloseWindow`.
+case-insensitive and selects the message text color. The returned window ID can
+be passed to `CloseWindow`.
 
-- **Returns:** the message window ID, or `nil, errorMessage` if the desktop is
-  not running or the arguments are invalid.
+- **Returns:** an integer window ID, or `nil, errorMessage` if the desktop is
+  unavailable, the screen is too small, or the type is unsupported.
 
 ### `OpenFileDialog`
 
@@ -377,15 +383,17 @@ case-insensitive. The returned window ID can be passed to `CloseWindow`.
 windowId, errorMessage = OpenFileDialog(callbackName)
 ```
 
-Opens a file dialog. When the user selects a file and presses Open, the named
-global Lua callback is invoked with the selected path as its only argument.
-Canceling or closing the dialog does not call the callback. The callback can
-open a message box or update another GUI window.
+Opens a file browser starting at `/`. Type or navigate to a directory, select a
+file, and press Open (or activate the selected file) to call the named global
+Lua callback with the selected path as its only argument. Selecting a directory
+navigates into it; Up moves to its parent. Cancel and the window close button do
+not call the callback. Callback errors are printed to the console.
 
-- **Parameters:** `callbackName` — nonempty name of a global Lua function,
-  without parentheses.
-- **Returns:** the dialog window ID, or `nil, errorMessage` if the desktop is
-  not running or the callback name is invalid.
+- **Parameters:** `callbackName` — a global function name without parentheses,
+  using only ASCII letters, digits, or underscores and not starting with a
+  digit.
+- **Returns:** an integer dialog window ID, or `nil, errorMessage` if the name
+  is invalid, the desktop is unavailable, or the screen is too small.
 
 ## Disk and partition management
 

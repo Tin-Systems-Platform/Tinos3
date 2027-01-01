@@ -7,6 +7,7 @@ using Cosmos.Executable.Lua;
 using Cosmos.Kernel.System;
 using Tinos3.Api.Packaging;
 using Tinos3.Graphical.Apps;
+using Tinos3.Graphical.Lua;
 using Tinos3.Api.Utilities;
 using Aura.UI.Desktop;
 
@@ -172,6 +173,7 @@ namespace Tinos3.Graphical.Desktop
             try
             {
                 var lua = new LuaInterpreter();
+                GraphicalLuaApi.Register(lua);
                 lua.DoString(File.ReadAllText(path));
             }
             catch (Exception exception)
