@@ -2,6 +2,8 @@ using System.Drawing;
 using Aura.UI;
 using Aura.UI.Components;
 using Cosmos.Kernel.HAL.Devices.Storage;
+using Cosmos.Kernel.System.FileSystem;
+using Cosmos.Kernel.System.FileSystem.Fat;
 using Cosmos.Kernel.System.Storage;
 using Tinos3.FS;
 using Tinos3.FS.Helpers;
@@ -12,6 +14,7 @@ public sealed class DiskManagerApplication : GraphicalApplication
 {
     private const ulong BytesPerMiB = 1024UL * 1024UL;
     private readonly List<int> _diskIndexes = new();
+    private readonly List<Partition> _partitions = new();
     private readonly TinosPartManager _partitionManager = new();
     private ListBox _diskList = null!;
     private ListBox _partitionList = null!;
@@ -21,8 +24,11 @@ public sealed class DiskManagerApplication : GraphicalApplication
     private TextBox _sizeMiBBox = null!;
     private Button _initializeGptButton = null!;
     private Button _initializeMbrButton = null!;
+    private Button _formatButton = null!;
     private PartitionTableKind? _pendingInitialization;
     private int? _pendingInitializationDiskIndex;
+    private int? _pendingFormatDiskIndex;
+    private int? _pendingFormatPartitionIndex;
 
     public override string Name => "Disk Manager";
     public override string Description => "Inspect disks and create partitions.";
@@ -42,6 +48,7 @@ public sealed class DiskManagerApplication : GraphicalApplication
 
         Button refreshButton = new("Refresh", 16, 242, 84, 30);
         Button viewButton = new("View disk", 108, 242, 92, 30);
+        _formatButton = new Button("Format as FAT32", 16, 270, 250, 30);
         _initializeGptButton = new Button("Initialize GPT", rightX, 112, 132, 32);
         _initializeMbrButton = new Button("Initialize MBR", rightX + 142, 112, 132, 32);
         Button createButton = new("Create partition", rightX, 270, 160, 34);
@@ -50,6 +57,7 @@ public sealed class DiskManagerApplication : GraphicalApplication
         window.AddChild(_diskList);
         window.AddChild(refreshButton);
         window.AddChild(viewButton);
+        window.AddChild(_formatButton);
         window.AddChild(new Label("Partitions", Color.Black, 16, 306));
         window.AddChild(_partitionList);
         window.AddChild(_selectedDiskSummary);
@@ -74,6 +82,7 @@ public sealed class DiskManagerApplication : GraphicalApplication
         _diskList.Activated = ShowSelectedDisk;
         _initializeGptButton.Click = () => InitializePartitionTable(PartitionTableKind.GPT);
         _initializeMbrButton.Click = () => InitializePartitionTable(PartitionTableKind.MBR);
+        _formatButton.Click = FormatSelectedPartition;
         createButton.Click = CreatePartition;
 
         RefreshDisks();
@@ -83,9 +92,11 @@ public sealed class DiskManagerApplication : GraphicalApplication
     private void RefreshDisks()
     {
         _diskIndexes.Clear();
+        _partitions.Clear();
         _diskList.ClearItems();
         _partitionList.ClearItems();
         _selectedDiskSummary.Text = "Select a disk, then choose View disk.";
+        ResetFormatConfirmation();
         _pendingInitialization = null;
         _pendingInitializationDiskIndex = null;
         ResetInitializationButtons();
@@ -116,6 +127,8 @@ public sealed class DiskManagerApplication : GraphicalApplication
         }
 
         _partitionList.ClearItems();
+        _partitions.Clear();
+        ResetFormatConfirmation();
         string tableType = GetPartitionTableType(disk);
         ulong diskSizeMiB = checked(disk.BlockCount * disk.BlockSize) / BytesPerMiB;
         _selectedDiskSummary.Text = "Disk " + diskIndex + ": " + disk.Name + " | " +
@@ -131,6 +144,7 @@ public sealed class DiskManagerApplication : GraphicalApplication
             for (int i = 0; i < partitions.Count; i++)
             {
                 Partition partition = partitions[i];
+                _partitions.Add(partition);
                 ulong sizeMiB = checked(partition.BlockCount * partition.BlockSize) / BytesPerMiB;
                 _partitionList.AddItem(i + ": " + partition.Name + " - " + sizeMiB + " MiB (" +
                     partition.BlockCount + " sectors)");
@@ -138,6 +152,55 @@ public sealed class DiskManagerApplication : GraphicalApplication
         }
 
         _status.Text = partitions.Count + " partition(s) detected. New partitions use the size entered in MiB.";
+    }
+
+    private void FormatSelectedPartition()
+    {
+        if (!TryGetSelectedDisk(out int diskIndex, out IBlockDevice? disk) || disk is null)
+        {
+            return;
+        }
+
+        int partitionIndex = _partitionList.SelectedIndex;
+        if (partitionIndex < 0 || partitionIndex >= _partitions.Count)
+        {
+            ResetFormatConfirmation();
+            _status.Text = "Select a partition to format.";
+            return;
+        }
+
+        if (_pendingFormatDiskIndex != diskIndex || _pendingFormatPartitionIndex != partitionIndex)
+        {
+            _pendingFormatDiskIndex = diskIndex;
+            _pendingFormatPartitionIndex = partitionIndex;
+            _formatButton.Text = "Confirm FAT32 format";
+            _status.Text = "WARNING: Formatting partition " + partitionIndex + " on disk " +
+                diskIndex + " as FAT32 erases all data. Click again to confirm.";
+            return;
+        }
+
+        ResetFormatConfirmation();
+        IReadOnlyList<Partition> currentPartitions = StorageManager.GetPartitions(disk);
+        if (partitionIndex >= currentPartitions.Count)
+        {
+            _status.Text = "The selected partition is no longer available. Refresh the disk list.";
+            return;
+        }
+
+        FatFormatOptions options = new()
+        {
+            Type = FatType.Fat32,
+            VolumeLabel = "TINOS3"
+        };
+
+        if (!VfsManager.TryFormat("fat", currentPartitions[partitionIndex], options))
+        {
+            _status.Text = "Formatting failed. If the partition is mounted, unmount it first.";
+            return;
+        }
+
+        ShowSelectedDisk();
+        _status.Text = "Partition " + partitionIndex + " formatted as FAT32.";
     }
 
     private void InitializePartitionTable(PartitionTableKind kind)
@@ -286,5 +349,12 @@ public sealed class DiskManagerApplication : GraphicalApplication
     {
         _initializeGptButton.Text = "Initialize GPT";
         _initializeMbrButton.Text = "Initialize MBR";
+    }
+
+    private void ResetFormatConfirmation()
+    {
+        _pendingFormatDiskIndex = null;
+        _pendingFormatPartitionIndex = null;
+        _formatButton.Text = "Format as FAT32";
     }
 }
