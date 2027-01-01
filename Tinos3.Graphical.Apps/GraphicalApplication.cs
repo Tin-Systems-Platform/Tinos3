@@ -74,6 +74,16 @@ public sealed class ApplicationWindow : Window
         if (TopBar != null)
         {
             TopBar.SetSize(TopBar.Width, Gui.Font.Height + 6);
+
+            if (Close != null)
+            {
+                Close.Y = TopBar.Y + (TopBar.Height - Close.Height) / 2;
+            }
+
+            if (Minimize != null)
+            {
+                Minimize.Y = TopBar.Y + (TopBar.Height - Minimize.Height) / 2;
+            }
         }
     }
 

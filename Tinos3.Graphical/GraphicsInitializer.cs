@@ -20,7 +20,12 @@ namespace Tinos3.Graphical
             // Cosmos clamps mouse coordinates to its configured screen bounds (1024x768 by default).
             // Keep those bounds in sync with the framebuffer Aura.UI draws onto.
             MouseManager.SetScreenSize(canvas.Width, canvas.Height);
-            Gui.Initialize(canvas, PCScreenFont.DefaultFont, new TWindowManager());
+
+            const int fontSize = 16;
+            var bundledFont = new TrueTypeFont(System.IO.File.ReadAllBytes("/cd/font.ttf"), fontSize);
+            var guiFont = new OutlineFont(bundledFont, fontSize,
+                bundledFont.GetLineHeight(fontSize), bundledFont.GetAscent(fontSize));
+            Gui.Initialize(canvas, guiFont, new TWindowManager());
             Gui.BottomInset = Taskbar.TaskbarHeight;
             desktop = new TDesktop();
         }
@@ -37,11 +42,15 @@ namespace Tinos3.Graphical
                 throw new InvalidOperationException("GraphicsInitializer not initialized. Call Initialize() first.");
             }
 
+            // Keep the desktop overlays above application windows before processing pointer input.
+            var windowManager = (TWindowManager)Gui.Windows;
+            windowManager.PrioritizeDesktopLayers();
+
             // Read input and update the retained Aura.UI desktop once per frame.
             Gui.Pointer.Update();
             KeyboardInput.Update();
             desktop.Update();
-            ((TWindowManager)Gui.Windows).UpdateComponents();
+            windowManager.UpdateComponents();
             Gui.Windows.DrawWindows();
             Gui.Pointer.DrawCursor();
             canvas.Display();

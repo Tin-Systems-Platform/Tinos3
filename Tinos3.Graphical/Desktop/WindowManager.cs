@@ -16,8 +16,52 @@ public class TWindowManager : Aura.UI.WindowManager
 {
     private readonly List<Component> _rootsToUpdate = new();
     private AuraWindow? _movingWindow;
+    private Component? _taskbar;
+    private Component? _startMenu;
     private int _lastPointerX;
     private int _lastPointerY;
+
+    public void SetDesktopLayers(Component taskbar, Component startMenu)
+    {
+        _taskbar = taskbar;
+        _startMenu = startMenu;
+    }
+
+    public void PrioritizeDesktopLayers()
+    {
+        if (_taskbar == null || _startMenu == null)
+        {
+            return;
+        }
+
+        int desktopZIndex = Math.Max(_taskbar.zIndex, _startMenu.zIndex);
+        foreach (Component component in Component.Components)
+        {
+            if (component.IsRoot
+                && component.Visible
+                && component != _taskbar
+                && component != _startMenu
+                && component.zIndex > desktopZIndex)
+            {
+                BringToFront(_startMenu);
+                BringToFront(_taskbar);
+                return;
+            }
+        }
+    }
+
+    protected override void DrawHostLayers()
+    {
+        if (_taskbar?.Visible == true)
+        {
+            DrawComponent(_taskbar);
+        }
+
+        if (_startMenu?.Visible == true)
+        {
+            DrawComponent(_startMenu);
+        }
+    }
 
     public void UpdateComponents()
     {

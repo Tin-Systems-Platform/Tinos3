@@ -75,6 +75,7 @@ namespace Tinos3.Graphical.Desktop
             _startMenu.Visible = false;
 
             Taskbar.StartButton.Click = ToggleStartMenu;
+            ((TWindowManager)Gui.Windows).SetDesktopLayers(Taskbar, _startMenu);
             _lastClockUpdate = DateTime.Now;
         }
 
