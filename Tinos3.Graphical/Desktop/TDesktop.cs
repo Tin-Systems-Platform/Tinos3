@@ -47,7 +47,7 @@ namespace Tinos3.Graphical.Desktop
 
             int menuWidth = Math.Min(280, screenWidth);
             _applications = GraphicalApplicationRegistry.CreateDefaultApplications();
-            int desiredMenuHeight = 40 + _applications.Length * 42;
+            int desiredMenuHeight = 40 + _applications.Length * 42 + 20;
             int menuHeight = Math.Min(desiredMenuHeight, Math.Max(0, screenHeight - taskbarHeight));
             _startMenu = new CachedPanel(Color.FromArgb(42, 49, 61), 0,
                 screenHeight - taskbarHeight - menuHeight, menuWidth, menuHeight);
