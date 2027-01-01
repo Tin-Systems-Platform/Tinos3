@@ -35,6 +35,13 @@ jobs:
             git clone https://github.com/Tin-Systems-Platform/Aura.UI
             cd Tinos3
 
+        - name: Verify Aura.UI checkout
+          run: |
+            pwd
+            dir ..
+            dir ../Aura.UI/src/Aura.UI
+            git -C ../Aura.UI rev-parse HEAD
+
         - name: Build Tinos3
           run: |
             echo "Starting build process..."
