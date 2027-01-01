@@ -34,10 +34,16 @@ are not part of this reference.
 - [`AddButton`](#addbutton)
 - [`AddTextBox`](#addtextbox)
 - [`GetTextBoxText`](#gettextboxtext)
+- [`SetTextBoxText`](#settextboxtext)
 - [`SetWindowTitle`](#setwindowtitle)
+- [`SetWindowCloseCallback`](#setwindowclosecallback)
 - [`CloseWindow`](#closewindow)
 - [`MessageBox`](#messagebox)
 - [`OpenFileDialog`](#openfiledialog)
+- [`TinosApp` framework](#tinosapp-framework)
+  - [`TinosApp.new`](#tinosappnew)
+  - [`TinosApp.run`](#tinosapprun)
+  - [App window methods](#app-window-methods)
 
 ### Disk and partition management
 
@@ -223,42 +229,40 @@ Returns the current local date as `yyyy-MM-dd`.
 ## Graphical applications
 
 The system interpreter is registered with the custom API during startup. The
-desktop's Run command and File Explorer register the same complete local API in
-each interpreter they create for a `.lua` app. The graphical desktop and Aura.UI
-are initialized before these scripts launch. `startx` calls an app's named
-startup function; it does not initialize or own the desktop render loop. Scripts
-can also create windows directly at top level. Window IDs are integers local to
-the Lua interpreter that created them. Widget coordinates are relative to the
-window; use a `y` coordinate below the title bar (normally 32 or greater) for
-content.
+desktop's Run command and File Explorer register the same API in each interpreter
+they create for a `.lua` app. The graphical desktop and Aura.UI are initialized
+before these scripts launch. `startx` calls an app's named startup function; it
+does not initialize or own the desktop render loop. Scripts can create windows
+directly or use the higher-level `TinosApp` framework. Window IDs are integers
+local to the Lua interpreter that created them. Widget coordinates are relative
+to the window; use a `y` coordinate below the title bar (normally 32 or greater)
+for content.
+
+The framework is loaded automatically in graphical interpreters and wraps the
+primitive GUI globals with app/window objects, function callbacks, text-box
+handles, and cleanup when the app window closes. The example below is also
+available as `Tinos3/isoFiles/examples/guiExample.lua`.
 
 ```lua
-local windowId
-local nameTextBoxId
-
-function greet_from_gui()
-    local name = GetTextBoxText(windowId, nameTextBoxId)
-    if name == "" then
-        name = "Lua user"
-    end
-    MessageBox("Greeting", "Hello, " .. name .. "!", "information")
-end
-
-function gui_example()
-    windowId = CreateWindow("Lua app", 80, 80, 360, 230)
-    AddLabel(windowId, 20, 45, "Enter your name:")
-    nameTextBoxId = AddTextBox(windowId, 20, 75, 250, 32, "")
-    AddButton(windowId, 20, 120, 140, 38, "Greet", "greet_from_gui")
-end
-
-startx("gui_example")
+local app = TinosApp.run({
+    title = "Lua App Framework Example",
+    x = 80, y = 80, width = 460, height = 330
+}, function(app)
+    app:label("Enter your name:", 20, 48)
+    local name = app:textbox(20, 76, 400, 32, "")
+    app:button("Greet", 20, 120, 120, 38, function(currentApp)
+        local value = name:getText()
+        if value == "" then value = "Lua user" end
+        currentApp:messageBox("Greeting", "Hello, " .. value .. "!", "information")
+    end)
+end)
 ```
 
-Every function that returns an error uses two Lua return values: `nil` and an
-error message. Successful calls return the value described below. Coordinates
-are clamped when creating a window so it remains on-screen. Window dimensions
-must be positive and fit both the screen and Aura.UI's 999-pixel component size
-limit.
+The primitive GUI functions that can fail return `nil` and an error message;
+framework methods instead raise a Lua error with that message. Successful
+primitive calls return the values described below. Window coordinates are clamped
+so the window remains on-screen. Window dimensions must be positive and fit both
+the screen and Aura.UI's 999-pixel component size limit.
 
 ### `startx`
 
@@ -344,6 +348,17 @@ Returns the current text of a text box created by `AddTextBox`.
 
 - **Returns:** one string, or `nil, errorMessage` if either ID is unknown.
 
+### `SetTextBoxText`
+
+```lua
+success, errorMessage = SetTextBoxText(windowId, textBoxId, text)
+```
+
+Replaces a text box's contents and marks the control for redraw.
+
+- **Returns:** `true`, or `nil, errorMessage` if either ID is unknown or the IDs
+  are not integers.
+
 ### `SetWindowTitle`
 
 ```lua
@@ -354,13 +369,30 @@ Changes a Lua-created window's title.
 
 - **Returns:** `true`, or `nil, errorMessage` for an unknown window ID.
 
+### `SetWindowCloseCallback`
+
+```lua
+success, errorMessage = SetWindowCloseCallback(windowId, callbackName)
+```
+
+Sets the named global Lua function to call after the window is disposed, whether
+it is closed by the title-bar control or by `CloseWindow`. The callback receives
+no arguments. Pass an empty string (or `nil`) to remove the callback.
+
+- **Returns:** `true`, or `nil, errorMessage` for an invalid window ID or
+  callback name. Callback names use the same ASCII identifier rules as
+  `AddButton`.
+- **Failure behavior:** callback errors are printed to the console and do not
+  undo the window close.
+
 ### `CloseWindow`
 
 ```lua
 success, errorMessage = CloseWindow(windowId)
 ```
 
-Disposes and removes a Lua-created window. The window's ID is no longer valid.
+Disposes and removes a Lua-created window. The window's ID is no longer valid;
+any registered close callback runs after disposal.
 
 - **Returns:** `true`, or `nil, errorMessage` for an unknown window ID.
 
@@ -395,6 +427,67 @@ not call the callback. Callback errors are printed to the console.
   digit.
 - **Returns:** an integer dialog window ID, or `nil, errorMessage` if the name
   is invalid, the desktop is unavailable, or the screen is too small.
+
+## `TinosApp` framework
+
+`TinosApp` is a Lua table installed automatically in graphical interpreters. It
+provides a small object-oriented layer over the GUI globals; it does not replace
+or remove those lower-level functions. Calls that fail raise a Lua error with the
+underlying API's error message. Callbacks are ordinary Lua functions and receive
+the app object as their first argument. Framework callbacks are exposed to the
+native GUI by generated global names and are cleared when the app window closes.
+
+### `TinosApp.new`
+
+```lua
+app = TinosApp.new(options)
+```
+
+Creates and displays a window. `options` is a table with `title` (default
+`"Tinos app"`), `x` and `y` (default `40`), and `width` and `height` (default
+`420` by `300`). Dimensions are subject to `CreateWindow` limits.
+
+### `TinosApp.run`
+
+```lua
+app = TinosApp.run(options, build)
+```
+
+Creates the app and calls `build(app)` synchronously. Returns the app object
+when the builder completes. If building raises an error, the window is closed and
+the error is re-raised.
+
+### App window methods
+
+- `app:label(text, x, y)` adds a label and returns the app for chaining.
+- `app:textbox(x, y, width, height, [initialText])` adds a text box and returns
+  a text-box handle. `box:getText()` reads the current value and
+  `box:setText(text)` replaces it; both fail if the app window has closed.
+- `app:button(text, x, y, width, height, callback)` adds a button. `callback`
+  receives the app object when clicked.
+- `app:setTitle(title)` changes the window title and returns the app.
+- `app:onClose(callback)` registers a callback that receives the app object
+  after the window closes. Closing also clears all framework callback globals.
+- `app:messageBox(title, message, [type])` opens a message window and returns its
+  window ID.
+- `app:openFileDialog(callback)` opens the file browser; `callback` receives
+  the app object and selected path. Canceling does not call it. The dialog is a
+  separate window and is not automatically closed with the app.
+- `app:close()` closes the app window. Calling window methods after closure
+  raises an error.
+
+A minimal script can therefore build its whole application without global
+callback function declarations:
+
+```lua
+TinosApp.run({ title = "Hello", width = 360, height = 220 }, function(app)
+    app:label("Your name:", 20, 48)
+    local name = app:textbox(20, 76, 300, 32, "")
+    app:button("Greet", 20, 120, 120, 36, function(currentApp)
+        currentApp:messageBox("Greeting", "Hello, " .. name:getText())
+    end)
+end)
+```
 
 ## Disk and partition management
 

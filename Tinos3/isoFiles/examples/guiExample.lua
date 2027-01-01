@@ -1,70 +1,34 @@
-local windowId
-local nameTextBoxId
+local app = TinosApp.run({
+    title = "Lua App Framework Example",
+    x = 80,
+    y = 80,
+    width = 460,
+    height = 330
+}, function(app)
+    app:label("Enter your name:", 20, 48)
+    local name = app:textbox(20, 76, 400, 32, "")
 
-function show_error(message)
-    local dialogId, dialogError = MessageBox("Lua app error", message, "error")
-    if not dialogId then
-        print(dialogError)
-    end
-end
+    app:button("Greet", 20, 120, 120, 38, function(currentApp)
+        local value = name:getText()
+        if value == "" then
+            value = "Lua user"
+        end
+        currentApp:messageBox("Greeting", "Hello, " .. value .. "!", "information")
+    end)
 
-function greet_from_gui()
-    local name, errorMessage = GetTextBoxText(windowId, nameTextBoxId)
-    if not name then
-        show_error(errorMessage)
-        return
-    end
+    app:label("Selected file:", 20, 174)
+    local selectedFile = app:textbox(20, 202, 400, 32, "")
 
-    if name == "" then
-        name = "Lua user"
-    end
-    MessageBox("Greeting", "Hello, " .. name .. "!", "information")
-end
-
-function file_selected(path)
-    MessageBox("File selected", path, "information")
-end
-
-function open_file_dialog()
-    local dialogId, errorMessage = OpenFileDialog("file_selected")
-    if not dialogId then
-        show_error(errorMessage)
-    end
-end
-
-function gui_example()
-    local errorMessage
-    windowId, errorMessage = CreateWindow("Lua app", 80, 80, 360, 230)
-    if not windowId then
-        print(errorMessage)
-        return
-    end
-
-    local added, widgetError = AddLabel(windowId, 20, 45, "Enter your name:")
-    if not added then
-        show_error(widgetError)
-        return
-    end
-
-    nameTextBoxId, widgetError = AddTextBox(windowId, 20, 75, 250, 32, "")
-    if not nameTextBoxId then
-        show_error(widgetError)
-        return
-    end
-
-    added, widgetError = AddButton(windowId, 20, 120, 140, 38, "Greet", "greet_from_gui")
-    if not added then
-        show_error(widgetError)
-        return
-    end
-
-    added, widgetError = AddButton(windowId, 175, 120, 160, 38, "Open file...", "open_file_dialog")
-    if not added then
-        show_error(widgetError)
-    end
-end
-
-local started, startError = startx("gui_example")
-if not started then
-    print(startError)
-end
+    app:button("Choose file...", 20, 250, 150, 38, function(currentApp)
+        currentApp:openFileDialog(function(_, path)
+            selectedFile:setText(path)
+            currentApp:setTitle("File: " .. path)
+        end)
+    end)
+    app:button("Close", 188, 250, 100, 38, function(currentApp)
+        currentApp:close()
+    end)
+    app:onClose(function()
+        print("Lua app window closed.")
+    end)
+end)

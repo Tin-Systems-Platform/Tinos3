@@ -18,6 +18,7 @@ public sealed class GraphicalLuaApi
         public ApplicationWindow Window { get; }
         public Dictionary<int, TextBox> TextBoxes { get; } = new();
         public int NextTextBoxId { get; set; } = 1;
+        public string? CloseCallbackName { get; set; }
 
         public WindowState(ApplicationWindow window)
         {
@@ -152,10 +153,17 @@ public sealed class GraphicalLuaApi
         RegisterFunction(interpreter.State, api.AddButton, "AddButton");
         RegisterFunction(interpreter.State, api.AddTextBox, "AddTextBox");
         RegisterFunction(interpreter.State, api.GetTextBoxText, "GetTextBoxText");
+        RegisterFunction(interpreter.State, api.SetTextBoxText, "SetTextBoxText");
         RegisterFunction(interpreter.State, api.SetWindowTitle, "SetWindowTitle");
+        RegisterFunction(interpreter.State, api.SetWindowCloseCallback, "SetWindowCloseCallback");
         RegisterFunction(interpreter.State, api.CloseWindow, "CloseWindow");
         RegisterFunction(interpreter.State, api.MessageBox, "MessageBox");
         RegisterFunction(interpreter.State, api.OpenFileDialog, "OpenFileDialog");
+
+        using Stream frameworkStream = typeof(GraphicalLuaApi).Assembly.GetManifestResourceStream("Tinos3.Graphical.Lua.AppFramework.lua")
+            ?? throw new InvalidOperationException("The Lua app framework resource is missing.");
+        using var frameworkReader = new StreamReader(frameworkStream);
+        interpreter.DoString(frameworkReader.ReadToEnd());
     }
 
     private static void RegisterFunction(ILuaState lua, CSharpFunctionDelegate function, string name)
@@ -306,6 +314,26 @@ public sealed class GraphicalLuaApi
         return 1;
     }
 
+    private int SetTextBoxText(ILuaState lua)
+    {
+        if (!TryReadInteger(lua, 1, out int windowId)
+            || !TryReadInteger(lua, 2, out int textBoxId))
+        {
+            return PushError(lua, "SetTextBoxText expects integer window and text box IDs.");
+        }
+
+        if (!TryGetWindow(windowId, out WindowState? state)
+            || !state.TextBoxes.TryGetValue(textBoxId, out TextBox? textBox))
+        {
+            return PushError(lua, "Unknown Lua window or text box ID.");
+        }
+
+        textBox.Text = ReadString(lua, 3);
+        textBox.MarkDirty();
+        lua.PushBoolean(true);
+        return 1;
+    }
+
     private int SetWindowTitle(ILuaState lua)
     {
         if (!TryReadInteger(lua, 1, out int windowId))
@@ -322,6 +350,29 @@ public sealed class GraphicalLuaApi
         state.Window.Name = title;
         state.Window.TopBar.Text = title;
         state.Window.TopBar.MarkDirty();
+        lua.PushBoolean(true);
+        return 1;
+    }
+
+    private int SetWindowCloseCallback(ILuaState lua)
+    {
+        if (!TryReadInteger(lua, 1, out int windowId))
+        {
+            return PushError(lua, "SetWindowCloseCallback expects an integer window ID.");
+        }
+
+        if (!TryGetWindow(windowId, out WindowState? state))
+        {
+            return PushError(lua, "Unknown Lua window ID.");
+        }
+
+        string callbackName = ReadString(lua, 2);
+        if (callbackName.Length > 0 && !IsValidCallbackName(callbackName))
+        {
+            return PushError(lua, "SetWindowCloseCallback expects a Lua callback name or an empty string.");
+        }
+
+        state.CloseCallbackName = callbackName.Length == 0 ? null : callbackName;
         lua.PushBoolean(true);
         return 1;
     }
@@ -488,6 +539,10 @@ public sealed class GraphicalLuaApi
 
         _windows.Remove(windowId);
         state.Window.Dispose();
+        if (state.CloseCallbackName != null)
+        {
+            InvokeCallback(state.CloseCallbackName, null);
+        }
         return true;
     }
 
