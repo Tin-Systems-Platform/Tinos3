@@ -1,6 +1,7 @@
 ﻿using Cosmos.Executable.Lua;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using System.Threading;
 using Tinos3.Abstractions.Lua.Tinos3;
@@ -12,6 +13,7 @@ using Tinos3.Audio;
 using Tinos3.FS;
 using Tinos3.Graphical;
 using Tinos3.Graphical.Desktop;
+using Tinos3.Scripts;
 
 namespace Tinos3
 {
@@ -70,9 +72,43 @@ namespace Tinos3
             }
 
 
-            GraphicsInitializer.Initialize();
+            GraphicsInitializer.Initialize(ExecuteLshCommand);
 
             Console.WriteLine("[KERNEL]: System initialized.");
+        }
+
+        private string ExecuteLshCommand(string command)
+        {
+            TextReader? previousInput = lua.Input;
+            TextWriter? previousOutput = lua.Output;
+            TextWriter? previousError = lua.Error;
+            TextReader previousConsoleInput = Console.In;
+            TextWriter previousConsoleOutput = Console.Out;
+            TextWriter previousConsoleError = Console.Error;
+            using var input = new StringReader(command + "\n");
+            using var output = new StringWriter();
+
+            try
+            {
+                lua.Input = input;
+                lua.Output = output;
+                lua.Error = output;
+                Console.SetIn(input);
+                Console.SetOut(output);
+                Console.SetError(output);
+                lua.DoString("LSH_GUI_MODE = true; ReadLine = function() return io.read() end; Clear = function() end");
+                lua.DoString(Encoding.UTF8.GetString(ScriptResources.Get("Tinos3.Scripts.shell.shellMain.lua")));
+                return output.ToString();
+            }
+            finally
+            {
+                lua.Input = previousInput;
+                lua.Output = previousOutput;
+                lua.Error = previousError;
+                Console.SetIn(previousConsoleInput);
+                Console.SetOut(previousConsoleOutput);
+                Console.SetError(previousConsoleError);
+            }
         }
 
         public void SysRun()

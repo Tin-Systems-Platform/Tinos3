@@ -1,5 +1,7 @@
 
-print("LSH: Initialized.")
+if not LSH_GUI_MODE then
+    print("LSH: Initialized.")
+end
 
 local function ParseCommand(input)
     local command, arguments =
@@ -70,7 +72,9 @@ local function ExecuteLua(source, chunkName)
 end
 
 while true do
-    io.write("LSH> ")
+    if not LSH_GUI_MODE then
+        io.write("LSH> ")
+    end
 
     local input = ReadLine()
 
@@ -123,10 +127,18 @@ while true do
         print("Tinos, an OS powered by Lua, C# and determination")
 
     elseif command == "fdisk" then
-        FDiskMain()
+        if LSH_GUI_MODE then
+            print("fdisk requires interactive console input and is unavailable in the GUI terminal.")
+        else
+            FDiskMain()
+        end
 
     elseif command == "disksetup" then
-        DiskSetupMain()
+        if LSH_GUI_MODE then
+            print("disksetup requires interactive console input and is unavailable in the GUI terminal.")
+        else
+            DiskSetupMain()
+        end
 
     elseif command == "ls" or command == "dir" then
         local path = arguments ~= "" and arguments or "/mnt"
@@ -266,8 +278,11 @@ while true do
         end
 
     elseif command == "nano" then
-        NanoMain(arguments)
-
+        if LSH_GUI_MODE then
+            print("nano requires direct keyboard input. Open the file in Notepad instead.")
+        else
+            NanoMain(arguments)
+        end
 
     elseif command == "halt" then
         Halt()

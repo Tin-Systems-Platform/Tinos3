@@ -23,7 +23,7 @@ namespace Tinos3.Graphical.Desktop
 
         public Taskbar Taskbar { get; }
 
-        public TDesktop()
+        public TDesktop(Func<string, string> terminalCommandRunner)
         {
             if (!Gui.IsInitialized)
             {
@@ -56,6 +56,7 @@ namespace Tinos3.Graphical.Desktop
 
             _applications = GraphicalApplicationRegistry.CreateDefaultApplications();
             GraphicalApplicationRegistry.SetScriptRunner(ExecuteRunCommand);
+            GraphicalApplicationRegistry.SetTerminalCommandRunner(terminalCommandRunner);
             for (int i = 0; i < _applications.Length; i++)
             {
                 IApplication application = _applications[i];
