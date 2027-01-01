@@ -1,5 +1,5 @@
 using System.Drawing;
-using Aura.UI.Components;
+using Aura.UI.Desktop;
 using Tinos3.Api.SysConfig;
 
 namespace Tinos3.Graphical.Apps.System.Settings;

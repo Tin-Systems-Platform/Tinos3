@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using Aura.UI;
 using Aura.UI.Components;
+using Aura.UI.Desktop;
 
 namespace Tinos3.Graphical.Apps.Clock;
 

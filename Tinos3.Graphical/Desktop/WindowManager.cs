@@ -8,11 +8,13 @@ using Tinos3.Api.Graphical;
 using Tinos.Api.Common.Graphics.Windows;
 using Aura.UI;
 using Aura.UI.Components;
-using AuraWindow = Aura.UI.Components.Window;
+using AuraWindow = Aura.UI.Desktop.Window;
+using Aura.UI.Desktop;
+using Aura.UI.Input;
 
 namespace Tinos3.Graphical.Desktop;
 
-public class TWindowManager : Aura.UI.WindowManager
+public class TWindowManager : Aura.UI.Components.WindowManager
 {
     private readonly List<Component> _rootsToUpdate = new();
     private AuraWindow? _movingWindow;
@@ -159,7 +161,7 @@ public class TWindowManager : Aura.UI.WindowManager
             }
 
             // Window.Update already updates these built-in controls.
-            if (component is Aura.UI.Components.Window window
+            if (component is Aura.UI.Desktop.Window window
                 && (child == window.Close || child == window.Minimize))
             {
                 continue;

@@ -4,6 +4,7 @@ using Aura.UI;
 using Aura.UI.Components;
 using Tinos3.Graphical.Apps.System.Notepad;
 using Tinos3.Graphical.Apps.System.Run;
+using Aura.UI.Desktop;
 
 namespace Tinos3.Graphical.Apps.System.FileExplorer;
 

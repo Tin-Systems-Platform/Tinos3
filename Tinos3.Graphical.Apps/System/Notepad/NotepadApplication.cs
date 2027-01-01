@@ -2,6 +2,7 @@ using System.Drawing;
 using System.IO;
 using Aura.UI;
 using Aura.UI.Components;
+using Aura.UI.Desktop;
 
 namespace Tinos3.Graphical.Apps.System.Notepad;
 

@@ -2,6 +2,7 @@ using System.Drawing;
 using Aura.UI.Components;
 using Cosmos.Kernel.System;
 using Tinos3.Api.Utilities;
+using Aura.UI.Desktop;
 
 namespace Tinos3.Graphical.Apps.System.PowerManagement;
 

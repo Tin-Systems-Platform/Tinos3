@@ -7,6 +7,8 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Tinos3.Graphical.Desktop;
+using Aura.UI.Drawing;
+using Aura.UI.Input;
 
 namespace Tinos3.Graphical
 {
