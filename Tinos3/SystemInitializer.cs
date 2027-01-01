@@ -47,7 +47,7 @@ namespace Tinos3
             PanicHandler.Initialize();
             Console.WriteLine("[KERNEL]: System panic handler initialized successfully!");
 
-            TVersion.SetTinosVersion("Tinos3 0.2.0 the Rewritten Tinos3");
+            TVersion.SetTinosVersion("Tinos3 0.3.0 beta 1");
 
 
             Tinos3Network.Initialize();
